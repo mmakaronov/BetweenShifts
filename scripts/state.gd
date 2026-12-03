@@ -200,13 +200,13 @@ func has_promise(id: String) -> bool:
 
 
 func add_promise(text: String, id: String = "") -> bool:
-	if office.promises.size() >= CFG["PROMISES_MAX"]:
+	if has_promise(id if id != "" else text):
+		return true
+	if not Game.is_schedule(id) and office.personal_promises().size() >= CFG["PROMISES_MAX"]:
 		return false
 	if id == "":
 		promise_seq += 1
 		id = "p%d" % promise_seq
-	if has_promise(id):
-		return true
 	office.promises.append({"id": id, "text": text})
 	return true
 
@@ -271,6 +271,9 @@ func next_day() -> void:
 	day_i = min(day_i + 1, DAYS.size() - 1)
 	time = 7 * 60
 	_new_day_counters()
+	# живой вечер прошёл, а Эмиля так и не позвали
+	if day() == "fri":
+		remove_promise("Эмилю")
 	if overslept:
 		add_trust("Ирина", -1)
 		note("Проспал: в офисе в 09:40.")
@@ -421,8 +424,7 @@ func _take_shift(d: String) -> void:
 	if shifts.get(d, "none") in ["none", "offered"]:
 		shifts[d] = "taken"
 		var t := "Ханне: смена, %s, %s" % [DAY_NAMES[d].to_lower(), hm(shift_start(d))]
-		if office.promises.size() < CFG["PROMISES_MAX"]:
-			office.promises.append({"id": "shift_" + d, "text": t})
+		office.promises.append({"id": "shift_" + d, "text": t})
 
 
 # ---------------------------------------------------------------- аренда и финал

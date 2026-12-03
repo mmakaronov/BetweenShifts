@@ -46,6 +46,10 @@ var energy := 55
 var visits: Array = []
 ## Начало смены в минутах от полуночи (@начало), база за смену (@оплата), строки итога (@итог).
 var start_min := 19 * 60
+## Последняя отметка времени из сценария (@часы): время, предел и сколько запаса было потрачено к ней.
+var clock_at := -1
+var clock_cap := -1
+var clock_spent := 0
 var base_pay := Data.BAR_BASE
 var summary: Array = []
 
@@ -156,6 +160,15 @@ func _parse_line(raw: String) -> Dictionary:
 				return {"t": "spend", "n": int(arg)}
 			"@гость":
 				return {"t": "guest", "id": arg}
+			"@часы":
+				# @часы 20:30-21:40 — сейчас 20:30, и до следующей отметки не позже 21:40. После полуночи: 24:00, 25:30…
+				var span := []
+				for part in arg.split("-"):
+					var hm_parts := part.strip_edges().split(":")
+					if hm_parts.size() != 2:
+						return {}
+					span.append(int(hm_parts[0]) * 60 + int(hm_parts[1]))
+				return {"t": "clock", "n": span[0], "cap": span[span.size() - 1]}
 			"@начало":
 				var hhmm := arg.split(":")
 				if hhmm.size() != 2:
@@ -227,6 +240,7 @@ func start(e: int, start_label: String = "shift.start", carry: Dictionary = {}) 
 	slack = int(round(Data.SLACK * slack_mult))
 	slack_max = slack
 	start_min = 19 * 60
+	clock_at = -1
 	base_pay = Data.BAR_BASE
 	summary = []
 	spent = 0
@@ -245,6 +259,8 @@ func start(e: int, start_label: String = "shift.start", carry: Dictionary = {}) 
 
 
 func clock() -> int:
+	if clock_at >= 0:
+		return min(clock_at + spent - clock_spent, clock_cap)
 	return start_min + Data.GUEST_MIN * max(guest_index, 0) + spent
 
 
@@ -423,8 +439,10 @@ func _run() -> void:
 				guest_state = st["text"]
 			"promise":
 				if host != null and host.has_method("ext_cmd"):
-					host.ext_cmd("обещание", st["text"], self)
-					promises.append(st["text"])
+					if host.add_promise(st["text"]):
+						promises.append(st["text"])
+					else:
+						_push({"t": "narr", "text": "В телефоне уже три обещания, четвёртое я записать не смог."})
 				elif promises.size() < Data.PROMISES_MAX:
 					promises.append(st["text"])
 			"ext":
@@ -437,6 +455,10 @@ func _run() -> void:
 				_spend(int(st["n"]))
 			"start_at":
 				start_min = int(st["n"])
+			"clock":
+				clock_at = int(st["n"])
+				clock_cap = int(st["cap"])
+				clock_spent = spent
 			"slack_set":
 				var n := int(round(int(st["n"]) * slack_mult))
 				slack = n - spent

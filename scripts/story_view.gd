@@ -7,6 +7,7 @@ signal finished
 
 const StoryEngine = preload("res://scripts/story_engine.gd")
 const Coach = preload("res://ui/coach.gd")
+const Art = preload("res://ui/art.gd")
 const W := 1600.0
 const H := 900.0
 const TYPE_CPS := 55.0
@@ -32,8 +33,23 @@ const PLACES := {
 	"город": [Color("#141a30"), Color("#2c2238"), Color("#ffd27a"), "Город"],
 	"телефон": [Color("#10161c"), Color("#05080a"), Color("#5ff3ff"), "Телефон"],
 	"ночь": [Color("#0c0f18"), Color("#05060a"), Color("#6a7aa0"), "Ночь"],
+	"поезд": [Color("#cfe4ee"), Color("#b98a72"), Color("#ffffff"), "Поезд"],
 }
 
+## Место → [картинка в art/backgrounds/, оттенок]: один рисунок служит и утром, и вечером.
+const BACKDROPS := {
+	"квартира": ["apartment", Color(0.5, 0.54, 0.78)], "квартира_утро": ["apartment", Color.WHITE],
+	"ночь": ["apartment", Color(0.24, 0.27, 0.46)],
+	"улица": ["street", Color(0.45, 0.45, 0.72)], "улица_утро": ["street", Color.WHITE],
+	"город": ["river", Color.WHITE], "кафе": ["cafe", Color.WHITE], "поезд": ["train", Color.WHITE],
+	"офис": ["office", Color.WHITE], "кабинет": ["office", Color.WHITE],
+	"бар": ["bar", Color.WHITE], "бар_пустой": ["bar", Color(0.5, 0.46, 0.66)],
+}
+## Где собеседник стоит рядом. В остальных местах он пишет или звонит — персонажа не видно.
+const FACE_TO_FACE := ["офис", "кабинет", "кафе", "бар", "бар_пустой"]
+
+var last_place := ""
+var cast_from := 0
 var e
 var beat_start := 0
 var shown_upto := 0
@@ -188,12 +204,37 @@ func _build() -> void:
 	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
 	bg.draw.connect(_draw_place.bind(bg, place))
 	add_child(bg)
+	_cast(place)
 	_hud(place)
 	_box()
 	_coach()
 
 
+## Персонаж в кадре — тот, кто говорил последним в этом месте.
+func _cast(place: String) -> void:
+	if place != last_place:
+		last_place = place
+		cast_from = beat_start
+	if not FACE_TO_FACE.has(place):
+		return
+	var who := ""
+	for i in range(cast_from, e.chat.size()):
+		if e.chat[i]["t"] == "say" and Art.CHARS.has(e.chat[i]["who"]):
+			who = e.chat[i]["who"]
+	if who == "" or Art.character(who) == null:
+		return
+	var p := Control.new()
+	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	p.set_anchors_preset(Control.PRESET_FULL_RECT)
+	p.draw.connect(func(): Art.draw_character(p, who, W / 2.0, 800, 700))
+	add_child(p)
+
+
 func _draw_place(c: Control, place: String) -> void:
+	var pic: Texture2D = Art.tex("backgrounds/" + BACKDROPS[place][0]) if BACKDROPS.has(place) else null
+	if pic != null:
+		c.draw_texture_rect(pic, Rect2(0, 0, W, H), false, BACKDROPS[place][1])
+		return
 	var p: Array = PLACES[place]
 	var top: Color = p[0]
 	var bot: Color = p[1]

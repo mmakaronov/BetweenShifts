@@ -9,6 +9,7 @@ const Engine3 = preload("res://scripts/story_engine.gd")
 const Data = preload("res://bar/bar_data.gd")
 const Bubble = preload("res://bar/speech_bubble.gd")
 const Coach = preload("res://ui/coach.gd")
+const Art = preload("res://ui/art.gd")
 var script_path := "res://bar/dialogue/monday.txt"
 var day_index := 0
 ## Подсказки для новичка: по одной, в момент, когда они нужны. Показанные не повторяются за запуск.
@@ -81,6 +82,9 @@ var last_gi := -99
 var anim_labels: Array = []
 var anim_start := 0
 var menu_scroll := 0
+
+
+var scene_ctl: Control
 
 
 func _ready() -> void:
@@ -297,6 +301,9 @@ func _prop_input(ev: InputEvent, left: Callable, right: Callable) -> void:
 
 
 func _text(c: Control, pos: Vector2, s: String, size: int, col: Color, width: float = -1, align: HorizontalAlignment = HORIZONTAL_ALIGNMENT_LEFT) -> void:
+	# светлые подписи лежат прямо на рисунках — обводка держит их читаемыми
+	if col.get_luminance() > 0.3 and Art.tex("backgrounds/bar") != null:
+		c.draw_string_outline(get_theme_default_font(), pos, s, align, width, size, 7, Color(0.06, 0.03, 0.1, 0.9))
 	c.draw_string(get_theme_default_font(), pos, s, align, width, size, col)
 
 
@@ -463,8 +470,10 @@ func _process(_d: float) -> void:
 				var nxt: Dictionary = st["queue"].pop_front()
 				st["active"] = {"text": nxt["text"], "start": now}
 				_spawn_bubble(who)
+				_redraw_scene()
 			elif not a.is_empty():
 				st["active"] = {}
+				_redraw_scene()
 	if anim_start > 0:
 		var n := int((now - anim_start) / 1000.0 * TYPE_CPS)
 		var done := true
@@ -481,6 +490,11 @@ func _process(_d: float) -> void:
 				done = false
 		if done:
 			_finish_typing()
+
+
+func _redraw_scene() -> void:
+	if is_instance_valid(scene_ctl):
+		scene_ctl.queue_redraw()
 
 
 func _finish_typing(rebuild: bool = true) -> void:
@@ -570,6 +584,7 @@ func _build_shift() -> void:
 	var sc := Control.new()
 	sc.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	sc.draw.connect(func(): _draw_scene(sc, mixing))
+	scene_ctl = sc
 	_place(sc, Rect2(0, 0, W, H))
 	if mixing:
 		_mix_layer()
@@ -633,7 +648,7 @@ func _coach_steps() -> Array:
 			"Когда напиток готов, нажми «Подать гостю». Переделать его потом нельзя, так что сначала сверься с меню. Ошибся — нажми «Вылить» и начни заново."],
 		["notebook", not mixing and e.notes.size() > 0, false, "notebook", true,
 			"Алекс записал важное в блокнот. Блокнот лежит на стойке слева внизу: нажми на него, если что-то забудешь. Там же всё, что Алекс заметил."],
-		["phone", not mixing and e.promises.size() > 0, false, "phone", true,
+		["phone", not mixing and _promises().size() > 0, false, "phone", true,
 			"Ты что-то пообещал, и это сохранилось в телефоне справа внизу. Обещаний может быть не больше трёх, а выполнить их нужно в другие дни недели."],
 		["left", e.state == "left" and not pending, null, "box", false,
 			"Гость ушёл. Чаевые зависят от того, как прошёл разговор и понравился ли напиток. Нажми на окно разговора, чтобы продолжить."],
@@ -682,6 +697,79 @@ func _draw_scene(c: Control, mixing: bool) -> void:
 	var drop := CAMERA_DROP if mixing else 0.0
 	var ct := COUNTER_MIX if mixing else COUNTER_TALK
 	c.draw_set_transform(Vector2(0, -drop))
+	var hall := Art.tex("backgrounds/bar")
+	if hall != null:
+		c.draw_texture_rect(hall, Rect2(0, 0, W, H), false)
+		c.draw_rect(Rect2(0, 0, W, H), Color(0.05, 0.02, 0.1, 0.28))
+	else:
+		_draw_hall(c)
+	c.draw_set_transform(Vector2.ZERO)
+	# гость
+	if not e.guest.is_empty() and e.state != "left":
+		var g: Dictionary = Data.GUESTS[e.guest]
+		var col: Color = g["color"]
+		var hy := 150.0 if mixing else 262.0
+		var r := 60.0 if mixing else 76.0
+		var shw := 300.0 if mixing else 380.0
+		if g.has("pair"):
+			var ca: Color = Data.SPEAKERS[g["pair"][0]]
+			var cb: Color = Data.SPEAKERS[g["pair"][1]]
+			var ph := 350.0 if mixing else 440.0
+			if not Art.draw_character(c, g["pair"][0], 675, ct + 4, ph):
+				_person(c, Vector2(700, hy + 10), r * 0.85, ct + 4, ca.darkened(0.66), ca, shw * 0.8)
+			if not Art.draw_character(c, g["pair"][1], 925, ct + 4, ph):
+				_person(c, Vector2(905, hy + 16), r * 0.82, ct + 4, cb.darkened(0.66), cb, shw * 0.78)
+		elif not Art.draw_character(c, g["name"], 800, ct + 4, 372.0 if mixing else 470.0):
+			_person(c, Vector2(800, hy), r, ct + 4, col.darkened(0.66), col, shw)
+	elif hall == null:
+		# пустой табурет
+		c.draw_rect(Rect2(760, ct - 60, 80, 14), Color("#3a2a44"))
+	# Миса и Ханна — по краям, за стойкой. Видны, только пока говорят.
+	if not mixing:
+		for st in [["Миса", 200.0], ["Ханна", 1400.0]]:
+			if _on_stage(st[0]) and not Art.draw_character(c, st[0], st[1], ct + 4, 370):
+				var sc: Color = Data.STATION_INFO[st[0]]["color"]
+				_person(c, Vector2(st[1], 336), 58, ct + 4, sc.darkened(0.7), sc, 290)
+				_text(c, Vector2(st[1] - 70, 480), st[0], F_PROP, sc, 140, HORIZONTAL_ALIGNMENT_CENTER)
+	# стойка: столешница со стороны гостя и рабочая зона Алекса
+	var counter := Art.tex("bar/counter")
+	if counter != null:
+		c.draw_texture_rect(counter, Rect2(0, ct, W, 490), false)
+	else:
+		_grad(c, Rect2(0, ct, W, 70), Color("#6b4430"), Color("#3b2419"))
+		c.draw_line(Vector2(0, ct), Vector2(W, ct), Color(1, 0.37, 0.64, 0.55), 2.0)
+		c.draw_line(Vector2(0, ct + 70), Vector2(W, ct + 70), Color("#22140e"), 4.0)
+		_grad(c, Rect2(0, ct + 70, W, H - ct - 70), Color("#1f1629"), Color("#110b18"))
+	if mixing:
+		if counter != null:
+			return
+		c.draw_rect(Rect2(420, 820, 600, 8), Color("#3a2c52"))
+		c.draw_rect(Rect2(1020, 812, 560, 76), Color("#211a2c"))
+		for i in 28:
+			c.draw_circle(Vector2(1040 + i * 19.5, 850), 3, Color("#2e2440"))
+	else:
+		if Art.tex("backgrounds/bar") == null:
+			_text(c, Vector2(350, 512), "компания у окна", 16, Data.STATION_INFO["Зал"]["color"], 260, HORIZONTAL_ALIGNMENT_CENTER)
+
+
+## Зал, нарисованный кодом, — пока нет art/backgrounds/bar.
+## Говорит сейчас: участвует в последних репликах или над стойкой висит её пузырь.
+func _on_stage(who: String) -> bool:
+	if bub.has(who) and not bub[who]["active"].is_empty():
+		return true
+	for i in range(max(0, e.chat.size() - 4), e.chat.size()):
+		if e.chat[i].get("who", "") == who:
+			return true
+	return false
+
+
+func _promises() -> Array:
+	if e.host == null:
+		return e.promises
+	return State.office.personal_promises().map(func(p): return p["text"])
+
+
+func _draw_hall(c: Control) -> void:
 	# стена и пол
 	_grad(c, Rect2(0, 0, W, 560), Color("#2a1e44"), Color("#1a1329"))
 	_grad(c, Rect2(0, 560, W, 200), Color("#150e20"), Color("#0f0a17"))
@@ -723,43 +811,6 @@ func _draw_scene(c: Control, mixing: bool) -> void:
 	var zc: Color = Data.STATION_INFO["Зал"]["color"]
 	for p in [Vector2(395, 400), Vector2(480, 388), Vector2(565, 402)]:
 		_person(c, p, 24, 472, zc.darkened(0.62), zc.darkened(0.2), 92)
-	c.draw_set_transform(Vector2.ZERO)
-	# гость
-	if not e.guest.is_empty() and e.state != "left":
-		var g: Dictionary = Data.GUESTS[e.guest]
-		var col: Color = g["color"]
-		var hy := 150.0 if mixing else 262.0
-		var r := 60.0 if mixing else 76.0
-		var shw := 300.0 if mixing else 380.0
-		if g.has("pair"):
-			var ca: Color = Data.SPEAKERS[g["pair"][0]]
-			var cb: Color = Data.SPEAKERS[g["pair"][1]]
-			_person(c, Vector2(700, hy + 10), r * 0.85, ct + 4, ca.darkened(0.66), ca, shw * 0.8)
-			_person(c, Vector2(905, hy + 16), r * 0.82, ct + 4, cb.darkened(0.66), cb, shw * 0.78)
-		else:
-			_person(c, Vector2(800, hy), r, ct + 4, col.darkened(0.66), col, shw)
-	elif e.state == "left" or e.guest.is_empty():
-		# пустой табурет
-		c.draw_rect(Rect2(760, ct - 60, 80, 14), Color("#3a2a44"))
-	# стойка: столешница со стороны гостя и рабочая зона Алекса
-	_grad(c, Rect2(0, ct, W, 70), Color("#6b4430"), Color("#3b2419"))
-	c.draw_line(Vector2(0, ct), Vector2(W, ct), Color(1, 0.37, 0.64, 0.55), 2.0)
-	c.draw_line(Vector2(0, ct + 70), Vector2(W, ct + 70), Color("#22140e"), 4.0)
-	_grad(c, Rect2(0, ct + 70, W, H - ct - 70), Color("#1f1629"), Color("#110b18"))
-	if mixing:
-		c.draw_rect(Rect2(420, 820, 600, 8), Color("#3a2c52"))
-		c.draw_rect(Rect2(1020, 812, 560, 76), Color("#211a2c"))
-		for i in 28:
-			c.draw_circle(Vector2(1040 + i * 19.5, 850), 3, Color("#2e2440"))
-	else:
-		# Миса и Ханна — по краям, на стороне Алекса, крупно и обрезаны рамкой
-		var mc: Color = Data.STATION_INFO["Миса"]["color"]
-		var hc: Color = Data.STATION_INFO["Ханна"]["color"]
-		_person(c, Vector2(150, 392), 62, H + 40, mc.darkened(0.7), mc, 330)
-		_person(c, Vector2(1462, 400), 62, H + 40, hc.darkened(0.7), hc, 330)
-		_text(c, Vector2(80, 520), "Миса", F_PROP, mc, 140, HORIZONTAL_ALIGNMENT_CENTER)
-		_text(c, Vector2(1392, 528), "Ханна", F_PROP, hc, 140, HORIZONTAL_ALIGNMENT_CENTER)
-		_text(c, Vector2(350, 512), "компания у окна", 16, zc, 260, HORIZONTAL_ALIGNMENT_CENTER)
 
 
 func _person(c: Control, head: Vector2, r: float, base_y: float, col: Color, rim: Color, sh_w: float) -> void:
@@ -806,7 +857,7 @@ func _clock() -> void:
 ## Места для пузырей Мисы, Ханны и зала. В разговоре — над их головами, у стойки — столбиком слева.
 func _station_slots(mixing: bool) -> void:
 	var rects := {
-		"Миса": Rect2(24, 150, 340, 160), "Зал": Rect2(340, 190, 340, 160), "Ханна": Rect2(1250, 150, 340, 160)}
+		"Миса": Rect2(24, 170, 340, 100), "Зал": Rect2(340, 190, 340, 160), "Ханна": Rect2(1230, 170, 340, 100)}
 	if mixing:
 		rects = {"Миса": Rect2(28, 150, 380, 108), "Ханна": Rect2(28, 262, 380, 108), "Зал": Rect2(28, 374, 380, 108)}
 	for who in rects:
@@ -824,8 +875,8 @@ func _talk_layer() -> void:
 	_region(Rect2(0, 0, W, COUNTER_TALK), "bg_hall", "зал бара из-за стойки: окно в город, лампы, дверь, афиша; поздний вечер теплее")
 	_region(Rect2(620, 22, 360, 74), "neon_sign", "неоновая вывеска (название — за командой); одна буква не горит — сюжет Нины")
 	_region(Rect2(340, 370, 290, 120), "patrons", "компания у окна (фоновые реплики «Зал»)")
-	_region(Rect2(0, 330, 320, 570), "misa", "Миса: по пояс, на стороне Алекса, обрезана краем экрана")
-	_region(Rect2(1290, 338, 310, 562), "hanna", "Ханна: у кассы, обрезана краем экрана")
+	_region(Rect2(50, 270, 300, 370), "misa", "Миса: за стойкой слева, видна, только пока говорит")
+	_region(Rect2(1250, 270, 300, 370), "hanna", "Ханна: за стойкой справа, видна, только пока говорит")
 	_region(Rect2(0, COUNTER_TALK, W, 70), "counter_top", "столешница: тёмное дерево, розовый отблеск неона на кромке")
 	_region(Rect2(0, COUNTER_TALK + 70, W, H - COUNTER_TALK - 70), "counter_front", "рабочая зона Алекса под столешницей (в разговоре — узкая полоса)")
 	if has_guest:
@@ -836,6 +887,13 @@ func _talk_layer() -> void:
 	_dialogue_box(BOX_TALK, false)
 
 
+## Тёмная обводка: текст читается на любом рисунке зала.
+func _outlined(l: Label) -> Label:
+	l.add_theme_color_override("font_outline_color", Color(0.06, 0.03, 0.1, 0.95))
+	l.add_theme_constant_override("outline_size", 10)
+	return l
+
+
 func _guest_plate(r: Rect2) -> void:
 	var g: Dictionary = Data.GUESTS[e.guest]
 	var col: Color = g["color"]
@@ -843,7 +901,7 @@ func _guest_plate(r: Rect2) -> void:
 	cc.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var h := _hbox(10)
 	cc.add_child(h)
-	h.add_child(_lbl(g["name"], 26, col))
+	h.add_child(_outlined(_lbl(g["name"], 26, col)))
 	if e.guest_state != "":
 		var chip := PanelContainer.new()
 		chip.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -857,7 +915,7 @@ func _guest_plate(r: Rect2) -> void:
 ## Замеченные детали: короткие янтарные бирки рядом с гостем. Полный текст — в подсказке и в блокноте.
 func _tells(r: Rect2) -> void:
 	var v := _vbox(6)
-	v.add_child(_lbl("👁  Замечено", F_NAME, C_AMBER))
+	v.add_child(_outlined(_lbl("👁  Замечено", F_NAME, C_AMBER)))
 	for t in e.tells:
 		var b := _btn(String(t["id"]).capitalize(), _toggle_overlay.bind("notebook"), true, t["text"], false, 19)
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
@@ -865,7 +923,7 @@ func _tells(r: Rect2) -> void:
 		b.add_theme_color_override("font_color", C_AMBER.lightened(0.2))
 		v.add_child(b)
 	if e.tells.is_empty():
-		v.add_child(_lbl("пока ничего", F_PROP, C_MUTED))
+		v.add_child(_outlined(_lbl("пока ничего", F_PROP, C_INK)))
 	if e.tired():
 		v.add_child(_lbl("Ты устал: мелочи ускользают.", F_PROP, C_PINK, true))
 	_place(v, r)
@@ -887,12 +945,24 @@ func _talk_props() -> void:
 		"prop_tipjar", "банка для чаевых; монеты прибавляются")
 
 
+## Картинка предмета, если художник её уже нарисовал.
+func _prop_tex(c: Control, id: String, r: Rect2) -> bool:
+	var t := Art.tex(id)
+	if t == null:
+		return false
+	var k: float = min(r.size.x / t.get_width(), r.size.y / t.get_height())
+	var sz := t.get_size() * k
+	c.draw_texture_rect(t, Rect2(r.position + (r.size - sz) / 2.0, sz), false)
+	return true
+
+
 func _draw_notebook(c: Control, hover: bool) -> void:
 	var r := Rect2(18, 8, 114, 104)
-	c.draw_rect(r, Color("#6a4a3a"))
-	c.draw_rect(Rect2(r.end.x - 4, r.position.y + 4, 6, r.size.y - 8), C_PAPER)
-	c.draw_rect(Rect2(r.position.x + 82, r.position.y, 8, r.size.y), Color("#2e1f1a"))
-	_text(c, Vector2(r.position.x, r.position.y + 58), "N", 22, Color(1, 1, 1, 0.25), 80, HORIZONTAL_ALIGNMENT_CENTER)
+	if not _prop_tex(c, "bar/notebook", Rect2(15, 2, 120, 120)):
+		c.draw_rect(r, Color("#6a4a3a"))
+		c.draw_rect(Rect2(r.end.x - 4, r.position.y + 4, 6, r.size.y - 8), C_PAPER)
+		c.draw_rect(Rect2(r.position.x + 82, r.position.y, 8, r.size.y), Color("#2e1f1a"))
+		_text(c, Vector2(r.position.x, r.position.y + 58), "N", 22, Color(1, 1, 1, 0.25), 80, HORIZONTAL_ALIGNMENT_CENTER)
 	if hover:
 		_glow_rect(c, r, C_PINK)
 	var n: int = e.notes.size() + e.tells.size()
@@ -901,10 +971,12 @@ func _draw_notebook(c: Control, hover: bool) -> void:
 
 func _draw_menu_card(c: Control, hover: bool) -> void:
 	var r := Rect2(24, 4, 118, 110)
-	c.draw_rect(r, Color("#efe3c8"))
-	c.draw_rect(Rect2(r.position.x + 70, r.position.y + 60, 30, 22), Color(0.6, 0.4, 0.2, 0.18))
-	_text(c, Vector2(r.position.x, r.position.y + 28), "МЕНЮ", 18, Color("#7a2a4a"), r.size.x, HORIZONTAL_ALIGNMENT_CENTER)
-	for i in 5:
+	var has_menu := _prop_tex(c, "bar/menu", Rect2(23, 0, 120, 120))
+	if not has_menu:
+		c.draw_rect(r, Color("#efe3c8"))
+		c.draw_rect(Rect2(r.position.x + 70, r.position.y + 60, 30, 22), Color(0.6, 0.4, 0.2, 0.18))
+		_text(c, Vector2(r.position.x, r.position.y + 28), "МЕНЮ", 18, Color("#7a2a4a"), r.size.x, HORIZONTAL_ALIGNMENT_CENTER)
+	for i in (0 if has_menu else 5):
 		c.draw_line(Vector2(r.position.x + 14, r.position.y + 44 + i * 13), Vector2(r.end.x - 14 - (i % 2) * 20, r.position.y + 44 + i * 13), Color(0.3, 0.2, 0.15, 0.4), 2.0)
 	if hover:
 		_glow_rect(c, r, C_PINK)
@@ -913,9 +985,10 @@ func _draw_menu_card(c: Control, hover: bool) -> void:
 
 func _draw_phone(c: Control, hover: bool) -> void:
 	var r := Rect2(30, 2, 74, 112)
-	c.draw_rect(r, Color("#0b0810"))
-	c.draw_rect(r.grow(-6), Color("#14202a"))
-	var n: int = e.promises.size()
+	if not _prop_tex(c, "office/phone", Rect2(r.position.x, r.position.y, r.size.x, r.size.y + 6)):
+		c.draw_rect(r, Color("#0b0810"))
+		c.draw_rect(r.grow(-6), Color("#14202a"))
+	var n: int = _promises().size()
 	_text(c, Vector2(r.position.x, r.position.y + 50), "%d/%d" % [n, Data.PROMISES_MAX], 22, C_CYAN, r.size.x, HORIZONTAL_ALIGNMENT_CENTER)
 	_text(c, Vector2(r.position.x, r.position.y + 74), "обещ.", 15, C_CYAN.darkened(0.3), r.size.x, HORIZONTAL_ALIGNMENT_CENTER)
 	if hover:
@@ -928,9 +1001,10 @@ func _draw_tipjar(c: Control, _hover: bool) -> void:
 	var t: int = e.total_tips()
 	for i in min(t / 3, 14):
 		c.draw_circle(Vector2(r.position.x + 16 + (i % 4) * 19, r.end.y - 12 - (i / 4) * 14), 8, C_AMBER.darkened(0.1))
-	c.draw_rect(r, Color(0.8, 0.9, 1, 0.08))
-	c.draw_rect(r, Color(0.8, 0.9, 1, 0.5), false, 2.0)
-	c.draw_rect(Rect2(r.position.x - 4, r.position.y - 6, r.size.x + 8, 8), Color(0.8, 0.9, 1, 0.5))
+	if not _prop_tex(c, "bar/tipjar", Rect2(28, 0, 120, 120)):
+		c.draw_rect(r, Color(0.8, 0.9, 1, 0.08))
+		c.draw_rect(r, Color(0.8, 0.9, 1, 0.5), false, 2.0)
+		c.draw_rect(Rect2(r.position.x - 4, r.position.y - 6, r.size.x + 8, 8), Color(0.8, 0.9, 1, 0.5))
 	_text(c, Vector2(0, 136), "чаевые %d" % t, F_PROP, C_AMBER, c.size.x, HORIZONTAL_ALIGNMENT_CENTER)
 
 
@@ -1186,13 +1260,17 @@ func _draw_bottle(c: Control, hover: bool, key: String) -> void:
 	var neck := Rect2(w * 0.39, h * 0.07, w * 0.22, h * 0.22)
 	if hover:
 		_glow_rect(c, body.merge(neck).grow(4), C_PINK)
-	c.draw_rect(Rect2(w * 0.37, h * 0.03, w * 0.26, h * 0.05), Color("#2a1f30"))
-	c.draw_rect(neck, col.darkened(0.55))
-	c.draw_rect(body, col.darkened(0.55))
-	c.draw_rect(Rect2(body.position.x + 4, body.position.y + body.size.y * 0.25, body.size.x - 8, body.size.y * 0.75 - 4), Color(col.r, col.g, col.b, 0.85))
-	c.draw_rect(Rect2(body.position.x + 6, body.position.y + 6, 6, body.size.y - 12), Color(1, 1, 1, 0.18))
 	var band := Rect2(body.position.x, body.position.y + body.size.y * 0.38, body.size.x, 40)
-	c.draw_rect(band, C_PAPER)
+	if _prop_tex(c, "bar/bottle_" + key, Rect2((w - 120) / 2.0, 6, 120, 233)):
+		# этикетка на рисунке пустая, название пишет игра
+		band = Rect2((w - 84) / 2.0, 6 + 125, 84, 40)
+	else:
+		c.draw_rect(Rect2(w * 0.37, h * 0.03, w * 0.26, h * 0.05), Color("#2a1f30"))
+		c.draw_rect(neck, col.darkened(0.55))
+		c.draw_rect(body, col.darkened(0.55))
+		c.draw_rect(Rect2(body.position.x + 4, body.position.y + body.size.y * 0.25, body.size.x - 8, body.size.y * 0.75 - 4), Color(col.r, col.g, col.b, 0.85))
+		c.draw_rect(Rect2(body.position.x + 6, body.position.y + 6, 6, body.size.y - 12), Color(1, 1, 1, 0.18))
+		c.draw_rect(band, C_PAPER)
 	var nm: String = Data.ALC_LABEL if key == "alc" else Data.ING_LABEL[key]
 	_text(c, Vector2(band.position.x, band.position.y + 27), nm, F_PROP, C_PAPER_INK, band.size.x, HORIZONTAL_ALIGNMENT_CENTER)
 	var py := h * 0.86
@@ -1212,8 +1290,10 @@ func _draw_ice(c: Control, hover: bool) -> void:
 	var r := Rect2(10, 60, c.size.x - 20, 100)
 	if hover or on:
 		_glow_rect(c, r.grow(2), C_PINK if hover else C_CYAN)
-	c.draw_rect(r, Color("#3a4252"))
-	for i in 5:
+	var has_ice := _prop_tex(c, "bar/ice", Rect2(0, 44, 124, 124))
+	if not has_ice:
+		c.draw_rect(r, Color("#3a4252"))
+	for i in (0 if has_ice else 5):
 		c.draw_rect(Rect2(r.position.x + 10 + i * 18, r.position.y - 12 + (i % 2) * 6, 16, 16), Color(0.8, 0.95, 1, 0.75))
 	_text(c, Vector2(0, 190), "Лёд" + (" ✓" if on else ""), F_PROP, C_CYAN if on else C_MUTED, c.size.x, HORIZONTAL_ALIGNMENT_CENTER)
 
@@ -1223,10 +1303,12 @@ func _draw_soda(c: Control, hover: bool) -> void:
 	var r := Rect2(28, 70, c.size.x - 56, 150)
 	if hover or on:
 		_glow_rect(c, r.grow(2), C_PINK if hover else C_CYAN)
-	c.draw_rect(r, Color("#3a5a6a"))
-	c.draw_rect(Rect2(r.position.x + 10, r.position.y - 46, r.size.x - 20, 46), Color("#2a2f3a"))
-	c.draw_rect(Rect2(r.end.x - 10, r.position.y - 40, 26, 10), Color("#2a2f3a"))
-	for i in 5:
+	var has_soda := _prop_tex(c, "bar/siphon", Rect2(0, 4, 116, 226))
+	if not has_soda:
+		c.draw_rect(r, Color("#3a5a6a"))
+		c.draw_rect(Rect2(r.position.x + 10, r.position.y - 46, r.size.x - 20, 46), Color("#2a2f3a"))
+		c.draw_rect(Rect2(r.end.x - 10, r.position.y - 40, 26, 10), Color("#2a2f3a"))
+	for i in (0 if has_soda else 5):
 		c.draw_circle(Vector2(r.position.x + 14 + (i * 13) % 32, r.end.y - 20 - i * 22), 4, Color(1, 1, 1, 0.5))
 	_text(c, Vector2(0, 250), "Содовая" + (" ✓" if on else ""), F_PROP, C_CYAN if on else C_MUTED, c.size.x, HORIZONTAL_ALIGNMENT_CENTER)
 
@@ -1260,6 +1342,8 @@ func _draw_glass(c: Control, d: Dictionary) -> void:
 	if d["ice"]:
 		for i in 3:
 			c.draw_rect(Rect2(Vector2(cx - 48 + i * 34, max(y - 24, top + 6)), Vector2(24, 22)), Color(0.8, 0.95, 1, 0.55))
+	if _prop_tex(c, "bar/glass", Rect2(Vector2.ZERO, c.size)):
+		return
 	c.draw_polyline(PackedVector2Array([pts[0], pts[3], pts[2], pts[1]]), Color(0.9, 0.85, 1, 0.9), 2.5, true)
 	c.draw_line(Vector2(cx - bw / 2 - 16, bottom + 6), Vector2(cx + bw / 2 + 16, bottom + 6), Color(0.9, 0.85, 1, 0.5), 3.0)
 
@@ -1381,10 +1465,10 @@ func _ov_menu() -> void:
 
 func _ov_phone() -> void:
 	var v := _ov_panel(Rect2(1170, 260, 400, 470), Color("#0e0a14"), C_EDGE, "phone_open", "экран телефона: заметки-обещания", 30)
-	v.add_child(_lbl("Обещания %d/%d" % [e.promises.size(), Data.PROMISES_MAX], 24, C_CYAN))
+	v.add_child(_lbl("Обещания %d/%d" % [_promises().size(), Data.PROMISES_MAX], 24, C_CYAN))
 	for i in Data.PROMISES_MAX:
-		var has: bool = i < e.promises.size()
-		v.add_child(_lbl(("●  " + e.promises[i]) if has else "○  — свободно —", 20, C_INK if has else Color("#6d5f86"), true))
+		var has: bool = i < _promises().size()
+		v.add_child(_lbl(("●  " + _promises()[i]) if has else "○  — свободно —", 20, C_INK if has else Color("#6d5f86"), true))
 	var sp := Control.new()
 	sp.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	v.add_child(sp)
@@ -1509,7 +1593,7 @@ func _show_end() -> void:
 		lv.add_child(_lbl("•  " + s, 20, C_INK, true))
 	if e.summary.is_empty():
 		lv.add_child(_lbl("•  Ничего особенного. Тоже вечер.", 20, C_INK, true))
-	lv.add_child(_lbl("Обещания: " + ("; ".join(e.promises) if e.promises.size() > 0 else "нет"), 20, C_CYAN, true))
+	lv.add_child(_lbl("Обещания: " + ("; ".join(PackedStringArray(_promises())) if _promises().size() > 0 else "нет"), 20, C_CYAN, true))
 	lv.add_child(_lbl("Запас: потрачено %d из %d мин." % [e.spent, e.slack_max], 18, C_MUTED))
 	lv.add_child(_lbl("Вопросы себе: гости ощущались людьми? Хотелось узнать, что с ними дальше? Где ты выбирал, а где просто листал? Был ли момент, когда напиток стал твоим решением, а не ответом на заказ?", 19, C_MUTED, true))
 	var h := _hbox(12)

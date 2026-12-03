@@ -11,6 +11,7 @@ const MiniDict = preload("res://office/mini_dictation.gd")
 const MiniPhone = preload("res://office/mini_phone.gd")
 const Bubble = preload("res://office/speech_bubble.gd")
 const Coach = preload("res://ui/coach.gd")
+const Art = preload("res://ui/art.gd")
 
 ## Подсказки для новичка: по одной, в момент, когда они нужны. Показанные не повторяются за запуск.
 signal finished(result: Dictionary)
@@ -294,14 +295,8 @@ func _hover_frame(c: Control, r: Rect2) -> void:
 
 # ---------------------------------------------------------------- арт художницы (art/office/*.png, нарисован под 1920×1080)
 
-var _tex_cache := {}
-
-
 func _tex(id: String) -> Texture2D:
-	if not _tex_cache.has(id):
-		var path := "res://art/office/%s.png" % id
-		_tex_cache[id] = load(path) if ResourceLoader.exists(path) else null
-	return _tex_cache[id]
+	return Art.tex("office/" + id)
 
 
 ## Нарисовать текстуру в прямоугольник, сохранив пропорции; align_bottom — прижать к низу; flip — вверх дном.
@@ -704,7 +699,7 @@ func _draw_people(c: Control) -> void:
 		var away := _away(g.status_of(who))
 		var desk_r := Rect2(r.position.x + (120 if who == "Ирина" else 6), 112, 216, 130)
 		var hx := desk_r.position.x + desk_r.size.x * 0.28
-		if not away:
+		if not away and not Art.draw_character(c, who, hx, 232, 200):
 			c.draw_colored_polygon(PackedVector2Array([Vector2(hx - 40, 214), Vector2(hx - 32, 150), Vector2(hx + 32, 150), Vector2(hx + 40, 214)]), col.lerp(Color.WHITE, 0.25))
 			c.draw_circle(Vector2(hx, 122), 28, col.lerp(Color.WHITE, 0.55))
 			c.draw_arc(Vector2(hx, 122), 28, 0, TAU, 40, col, 3.0, true)
@@ -946,7 +941,7 @@ func _draw_phone(c: Control, hover: bool) -> void:
 	else:
 		c.draw_rect(r, Color("#1f2d33"))
 		c.draw_rect(r.grow(-7), Color("#143038"))
-	_text(c, Vector2(r.position.x, r.position.y + 62), "%d/3" % g.promises.size(), 30, Color("#9fe3ec"), r.size.x, HORIZONTAL_ALIGNMENT_CENTER)
+	_text(c, Vector2(r.position.x, r.position.y + 62), "%d/3" % g.personal_promises().size(), 30, Color("#9fe3ec"), r.size.x, HORIZONTAL_ALIGNMENT_CENTER)
 	_text(c, Vector2(r.position.x, r.position.y + 90), "обещания", 15, Color("#6fb9c4"), r.size.x, HORIZONTAL_ALIGNMENT_CENTER)
 	_text(c, Vector2(0, 166), "Телефон", 18, C_INK if hover else C_MUTED, c.size.x, HORIZONTAL_ALIGNMENT_CENTER)
 
@@ -1177,7 +1172,7 @@ func _right_props(f) -> void:
 	var hp_tip := "Необязательные люди подождут 60 минут, но и разговоры коллег пройдут мимо. Раз в день."
 	_art(_prop(HEADPHONES, _draw_headphones, _act.bind("headphones"), hp_tip, not g.headphones_used), "headphones", "наушники на столе: лежат / надеты (подсветка) / уже были")
 	_art(_prop(LOGPAD, _draw_logpad, _toggle_overlay.bind("log"), "Журнал дня (J)"), "notepad_log", "блокнот на пружине: журнал дня; клик раскрывает")
-	var leave := "Уйти домой" if g.day != "thu" else "К Ирине"
+	var leave := "Закончить" if g.day != "thu" else "К Ирине"
 	_art(_prop(BAG, _draw_bag.bind(leave), _on_end, "Закончить день" if g.day != "thu" else "Развилка: доклад директору или бар"), "btn_leave", "сумка на краю стола = «уйти домой» / «к Ирине»")
 	var binder_open: bool = overlay == "binder" or (f != null and sel != "" and not f["closed"])
 	if binder_open:
@@ -1312,7 +1307,9 @@ func _draw_stamp(c: Control, hover: bool, k: String, ok: bool) -> void:
 		_hover_frame(c, Rect2(4, 4, c.size.x - 8, c.size.y - 8))
 	var stex := _tex({"approve": "stamp_green", "return": "stamp_yellow", "reject": "stamp_red", "irina": "stamp_blue",
 		"exception": "stamp_blue", "done": "stamp_green"}.get(k, "stamp_green"))
-	if stex != null:
+	if k == "exception" and _tex("stamp_purple") != null:
+		_draw_fit(c, _tex("stamp_purple"), Rect2(4, 6, 46, 60), false, Color.WHITE if ok else Color(1, 1, 1, 0.4), not ok)
+	elif stex != null:
 		var m := Color.WHITE if ok else Color(1, 1, 1, 0.4)
 		if k == "exception":
 			m = Color(0.85, 0.6, 1.0, 1.0 if ok else 0.4)
@@ -1440,10 +1437,16 @@ func _ov_phone() -> void:
 	var p := _panel(Color("#1f2d33"), Color("#0e171b"), 26, 30, 10)
 	var v := _vbox(12)
 	p.add_child(v)
-	v.add_child(_lbl("Обещания  %d/3" % g.promises.size(), 24, Color("#9fe3ec")))
+	var mine: Array = g.personal_promises()
+	var sched: Array = g.promises.filter(func(p): return Game.is_schedule(p["id"]))
+	if not sched.is_empty():
+		v.add_child(_lbl("Смены", 24, Color("#9fe3ec")))
+		for p2 in sched:
+			v.add_child(_lbl("●  " + p2["text"], 20, Color.WHITE, true))
+	v.add_child(_lbl("Обещания  %d/3" % mine.size(), 24, Color("#9fe3ec")))
 	for i in 3:
-		var has: bool = i < g.promises.size()
-		v.add_child(_lbl(("●  " + g.promises[i]["text"]) if has else "○  — свободно —", 20, Color.WHITE if has else Color("#6b8790"), true))
+		var has: bool = i < mine.size()
+		v.add_child(_lbl(("●  " + mine[i]["text"]) if has else "○  — свободно —", 20, Color.WHITE if has else Color("#6b8790"), true))
 	var sp := Control.new()
 	sp.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	v.add_child(sp)
@@ -1472,6 +1475,9 @@ func _dialog_frame(accent: Color, who_name: String) -> VBoxContainer:
 	face.custom_minimum_size = Vector2(96, 110)
 	face.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	face.draw.connect(func():
+		for who in PEOPLE:
+			if who_name.begins_with(who) and Art.draw_face(face, who, Rect2(0, 0, 96, 110)):
+				return
 		face.draw_colored_polygon(PackedVector2Array([Vector2(8, 110), Vector2(18, 70), Vector2(78, 70), Vector2(88, 110)]), accent.lerp(Color.WHITE, 0.3))
 		face.draw_circle(Vector2(48, 40), 30, accent.lerp(Color.WHITE, 0.6))
 		face.draw_arc(Vector2(48, 40), 30, 0, TAU, 40, accent, 3.0, true))
@@ -1547,7 +1553,7 @@ func _coach_steps(f) -> Array:
 			"Часы показывают рабочее время. Оно идёт только тогда, когда ты что-то делаешь, так что думать можно сколько угодно. Рабочий день заканчивается в 18:00."],
 		["mug", free and closed_any, false, MUG, true,
 			"Кружка — силы Алекса. Когда сил мало, читать и разбираться приходится дольше. За день силы тратятся, а восстанавливаются сном."],
-		["phone", free and g.promises.size() > 0, false, PHONE, true,
+		["phone", free and g.personal_promises().size() > 0, false, PHONE, true,
 			"Ты что-то пообещал, и это сохранилось в телефоне слева внизу. Обещаний может быть не больше трёх. Нажми на телефон, чтобы их посмотреть."],
 		["leave", free and all_done, false, BAG, false,
 			"Все папки на сегодня разобраны. Нажми на сумку справа внизу, чтобы закончить рабочий день."],
@@ -1623,17 +1629,18 @@ func _dialog_confirm() -> void:
 		if f["visible"] and not f["closed"]:
 			open.append(f["id"])
 	if g.day != "thu":
-		v.add_child(_lbl("Уйти домой в %s?" % g.hm(g.t), 24, C_AQUA))
-		var tail := " Папки Ирины после срока — просрочка, В-4 тогда займёт всю среду." if g.day == "tue" else " Папки Ирины после срока — просрочка."
+		var early: bool = g.t < Game.DAY_END
+		v.add_child(_lbl("Сейчас %s. " % g.hm(g.t) + ("Больше ничего не делать до шести?" if early else "Уйти домой?"), 24, C_AQUA))
+		var tail := " Ирина будет недовольна. В-4 можно оставить на среду." if g.day == "tue" else " Ирина будет недовольна."
 		var note := "Все папки закрыты." if open.is_empty() else "Не закрыто: %s.%s" % [", ".join(open), tail]
-		if g.day == "fri" and not g.flags.has("fri_talk"):
-			note += "\nИрина ждёт тебя в пять. Если уйти раньше, разговора не будет."
+		if early:
+			note += "\nЕсли до шести появится новое дело, время остановится на нём."
 		if g.t > Game.DAY_END:
 			note += "\nТы задержался после шести."
 		v.add_child(_lbl(note, 21, C_INK, true))
 	else:
-		v.add_child(_lbl("Идти к Ирине сейчас, в %s?" % g.hm(g.t), 24, C_AQUA))
-		v.add_child(_lbl("Начнётся развилка: доклад директору и бар в одно время. " + ("Все папки закрыты." if open.is_empty() else "Не закрыто: %s." % ", ".join(open)), 21, C_INK, true))
+		v.add_child(_lbl("Сейчас %s. Ждать половины пятого?" % g.hm(g.t), 24, C_AQUA))
+		v.add_child(_lbl("Тогда придётся выбирать: доклад директору или бар. " + ("Все папки закрыты." if open.is_empty() else "Не закрыто: %s." % ", ".join(open)), 21, C_INK, true))
 	var h := _hbox(10)
 	v.add_child(h)
 	var yes := _btn("Да", _confirm_yes)

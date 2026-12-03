@@ -1,0 +1,76 @@
+extends RefCounted
+## Картинки художника. Файл лежит в art/<папка>/<имя>.png (или .jpg) — игра берёт его сама.
+## Нет файла — экран рисует прежнюю заглушку кодом. Файлы читаются прямо с диска, поэтому
+## новая картинка видна сразу, без открытия редактора Godot.
+
+const ROOT := "res://art/"
+## Заглушки для художника: показываются только на экране «Проверить арт» (preview = true).
+const PLACEHOLDERS := "res://art/placeholders/"
+## Имя говорящего в сценах → файл в art/characters/.
+const CHARS := {
+	"Ирина": "irina", "Джулиан": "julian", "Вера": "vera", "Ханна": "hanna", "Миса": "misa",
+	"Лев": "lev", "Дима": "dima", "Нина": "nina", "Тамара": "tamara", "Аня": "anya", "Лёля": "lyolya",
+	"Эмиль": "emil", "Соня": "sonya", "Марк": "mark", "Галина Олеговна": "galina",
+}
+
+static var preview := false
+static var _cache := {}
+
+
+static func clear_cache() -> void:
+	_cache = {}
+
+
+static func tex(id: String) -> Texture2D:
+	if not _cache.has(id):
+		var t := _load(ROOT + id)
+		if t == null and preview:
+			t = _load(PLACEHOLDERS + id)
+		_cache[id] = t
+	return _cache[id]
+
+
+static func has_art(id: String) -> bool:
+	for ext in [".png", ".jpg"]:
+		if FileAccess.file_exists(ROOT + id + ext):
+			return true
+	return false
+
+
+static func character(who: String) -> Texture2D:
+	return tex("characters/" + CHARS[who]) if CHARS.has(who) else null
+
+
+static func _load(base: String) -> Texture2D:
+	for ext in [".png", ".jpg"]:
+		var path: String = base + ext
+		if FileAccess.file_exists(path):
+			var img := Image.load_from_file(ProjectSettings.globalize_path(path))
+			if img != null and not img.is_empty():
+				img.generate_mipmaps()
+				return ImageTexture.create_from_image(img)
+		# собранная игра (.exe): исходных файлов рядом нет, берём импортированную копию
+		if ResourceLoader.exists(path):
+			return load(path)
+	return null
+
+
+## Персонаж: стоит на линии bottom, центр по x, высота height. false — рисунка нет.
+static func draw_character(c: Control, who: String, x: float, bottom: float, height: float, mod: Color = Color.WHITE) -> bool:
+	var t := character(who)
+	if t == null:
+		return false
+	var w := height * t.get_width() / t.get_height()
+	c.draw_texture_rect(t, Rect2(x - w / 2.0, bottom - height, w, height), false, mod)
+	return true
+
+
+## Лицо из того же рисунка — для портрета в разговоре. Рамка лица размечена на заглушке.
+static func draw_face(c: Control, who: String, r: Rect2) -> bool:
+	var t := character(who)
+	if t == null:
+		return false
+	var k := t.get_width() / 800.0
+	var h := 400.0 * r.size.y / r.size.x
+	c.draw_texture_rect_region(t, r, Rect2(200 * k, 40 * k, 400 * k, h * k))
+	return true
