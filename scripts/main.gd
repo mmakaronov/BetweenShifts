@@ -6,6 +6,7 @@ const StoryView = preload("res://scripts/story_view.gd")
 const OfficeView = preload("res://office/office_view.gd")
 const BarView = preload("res://bar/bar_view.gd")
 const Coach = preload("res://ui/coach.gd")
+const Fonts = preload("res://ui/fonts.gd")
 
 const W := 1600.0
 const H := 900.0
@@ -29,13 +30,7 @@ var office_start_energy := 0
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	var th := Theme.new()
-	var f := SystemFont.new()
-	f.font_names = PackedStringArray(["Segoe UI", "Arial", "Noto Sans"])
-	th.default_font = f
-	th.default_font_size = 20
-	th.set_font_size("font_size", "TooltipLabel", 19)
-	theme = th
+	theme = Fonts.theme(20)
 	_title()
 
 
@@ -76,6 +71,8 @@ func _lbl(text: String, size: int = 21, color: Color = C_INK, wrap: bool = false
 	var l := Label.new()
 	l.text = text
 	l.add_theme_font_size_override("font_size", size)
+	if size >= 26:
+		l.add_theme_font_override("font", Fonts.bold())
 	l.add_theme_color_override("font_color", color)
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	if wrap:
@@ -190,6 +187,11 @@ func _title() -> void:
 		card.add_child(b)
 		card.add_child(_lbl(d["about"], 18, C_MUTED, true))
 		row.add_child(card)
+	var jump := _hbox(12)
+	v.add_child(jump)
+	jump.add_child(_lbl("Сразу ко дню:", 18, C_MUTED))
+	jump.add_child(_btn("Вторник · офис", _jump_tuesday.bind("office"), true, "Обычная неделя с вторника: понедельник пропущен, все смены у Ханны взяты", false, 18))
+	jump.add_child(_btn("Вторник · бар", _jump_tuesday.bind("bar"), true, "Обычная неделя со смены во вторник, 19:00", false, 18))
 	var h := _hbox(12)
 	v.add_child(h)
 	h.add_child(_btn("Скрыть, как играть" if show_how else "Как играть", _toggle_how, true, "", false, 18))
@@ -222,6 +224,25 @@ func _new_game(diff: String) -> void:
 	State.new_game(diff)
 	State.coach_on = coach_on
 	_start_day()
+
+
+## Быстрый вход во вторник с титула — чтобы не проходить понедельник ради проверки офиса или бара.
+## Неделя обычная, как после понедельника с полным расписанием. Сохранение не трогаем до первого сна.
+func _jump_tuesday(where: String) -> void:
+	var coach_on: bool = State.coach_on
+	State.new_game("normal")
+	State.coach_on = coach_on
+	State.next_day()
+	State.event("смены_все")
+	State.add_trust("Ханна", 1)
+	State.flags["took_tuesday"] = true
+	if where == "office":
+		State.time = 9 * 60
+		steps = [{"t": "office"}, {"t": "evening"}, {"t": "sleep"}]
+	else:
+		State.time = State.shift_start("tue")
+		steps = [{"t": "bar", "day": "tuesday"}, {"t": "evening"}, {"t": "sleep"}]
+	_next_step()
 
 
 func _continue() -> void:
@@ -501,7 +522,10 @@ func _morning() -> void:
 	v.add_child(_lbl("Утро. Телефон", 30, C_ACCENT))
 	for m in msgs:
 		var row := _hbox(14)
-		row.add_child(_lbl(m[0], 20, C_GOLD))
+		var who := _lbl(m[0], 20, C_GOLD)
+		who.custom_minimum_size = Vector2(120, 0)
+		who.add_theme_font_override("font", Fonts.semibold())
+		row.add_child(who)
 		row.add_child(_lbl(m[1], 21, C_INK, true))
 		v.add_child(row)
 	if msgs.is_empty():
@@ -528,7 +552,10 @@ func _morning() -> void:
 	var go := _btn("Собираться на работу" if State.is_office_day() and State.day() != "wed" else "Дальше", _next_step, true, "", true, 22)
 	go.custom_minimum_size = Vector2(320, 56)
 	v.add_child(go)
-	_coach_at(plist, "morning_phone", "Это телефон Алекса. Здесь сообщения и обещания. От смены в баре можно отказаться заранее — так никто не обидится. Чем ближе к сроку, тем дороже отказ.")
+	if State.promises().any(func(p): return String(p["id"]).begins_with("shift_")):
+		_coach_at(plist, "morning_phone", "Это телефон Алекса: сообщения, смены и обещания. От смены можно отказаться кнопкой рядом с ней. Если сказать Ханне до 16:00 того же дня, она найдёт замену и не обидится. Позже — обидится.")
+	else:
+		_coach_at(plist, "morning_phone_plain", "Это телефон Алекса: сообщения и то, что ты успел пообещать. Обещаний может быть не больше трёх, смены в баре не в счёт.")
 	if autoplay.is_valid():
 		autoplay.call("morning", self)
 
@@ -664,7 +691,7 @@ func _evening() -> void:
 	var sl := _btn(sleep_t, _go_sleep, true, "", State.big_done != "" or State.shift_today() != "taken", 22)
 	sl.custom_minimum_size = Vector2(380, 56)
 	v.add_child(sl)
-	_coach_at(cols, "evening", "Это вечер Алекса. Слева — большие дела, справа — маленькие. Под каждым написано, сколько оно стоит времени, сил и денег. Выбери, что делать, а потом нажми «Лечь спать».")
+	_coach_at(cols, "evening", "Это вечер Алекса. Слева большие дела, справа маленькие, под каждым написано, сколько оно стоит времени, сил и денег. Успеешь одно большое и одно маленькое. Когда закончишь, нажми кнопку внизу.")
 	if autoplay.is_valid():
 		autoplay.call("evening", self)
 
@@ -797,30 +824,33 @@ func _schedule() -> void:
 			var e: String = sched["eve"][i]
 			var label: String = {"free": "свободно", "bar": "бар"}[e]
 			var b := _btn("%s\n%s" % [names[i], label], _cycle_eve.bind(i), true, "", e == "bar", 20)
-			b.custom_minimum_size = Vector2(200, 80)
+			b.custom_minimum_size = Vector2(0, 80)
+			b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			grid.add_child(b)
 	var kind := _plan_kind()
 	var verdict := ""
 	var ok := true
+	var why := ""
 	match kind:
 		"office":
 			verdict = "Офис, вечера свои."
 			ok = opts["office"][0]
-			if not ok:
-				verdict += "  — " + opts["office"][1]
+			why = "" if ok else opts["office"][1]
 		"bar":
 			verdict = "Бар — главная работа, из офиса уйти."
 			ok = opts["bar"][0]
-			if not ok:
-				verdict += "  — " + opts["bar"][1]
+			why = "" if ok else opts["bar"][1]
 		"balance":
 			verdict = "Офис днём, бар один-два вечера, остальное — себе."
 			ok = opts["balance"][0]
-			if not ok:
-				verdict += "  — " + opts["balance"][1]
+			why = "" if ok else opts["balance"][1]
 		"pause":
 			verdict = "Пауза: уехать домой и решить потом." if sched["home"] else "Такое расписание не выдержать — значит, пауза."
-	v.add_child(_lbl(verdict, 23, C_INK if ok else C_WARN, true))
+	var vl := _lbl(verdict, 23, C_INK, true)
+	vl.add_theme_font_override("font", Fonts.semibold())
+	v.add_child(vl)
+	if why != "":
+		v.add_child(_lbl(why, 21, C_WARN, true))
 	var go := _btn("Так и будет", _confirm_plan, ok, "", true, 22)
 	go.custom_minimum_size = Vector2(300, 56)
 	v.add_child(go)

@@ -6,6 +6,7 @@ extends Control
 ## F2 — разметка ассетов (имя, назначение, размер), описание — в ART_SPEC.md. Esc — закрыть открытый предмет.
 
 const Game = preload("res://office/game.gd")
+const Fonts = preload("res://ui/fonts.gd")
 const Data = preload("res://office/data.gd")
 const MiniDict = preload("res://office/mini_dictation.gd")
 const MiniPhone = preload("res://office/mini_phone.gd")
@@ -24,6 +25,8 @@ var show_rules := false
 var nodes := {}
 var picks_count := 0
 var link_tries := 0
+## Сколько раз игрок нажимал на поля листов: подсказка про штамп ждёт, пока он сам что-то сравнит.
+var fact_clicks := 0
 
 # Палитра: офис во Frutiger Aero — мята, аква, белое стекло, бумага.
 const C_DESK := Color("#d3e4e8")
@@ -90,13 +93,7 @@ var bubble_slots := {}
 
 
 func _ready() -> void:
-	var th := Theme.new()
-	var f := SystemFont.new()
-	f.font_names = PackedStringArray(["Segoe UI", "Arial", "Noto Sans"])
-	th.default_font = f
-	th.default_font_size = 20
-	th.set_font_size("font_size", "TooltipLabel", 19)
-	theme = th
+	theme = Fonts.theme(20)
 	if not embedded:
 		_show_title()
 
@@ -159,10 +156,28 @@ func _lbl(text: String, size: int = 20, color: Color = C_INK, wrap: bool = false
 	l.add_theme_font_size_override("font_size", size)
 	l.add_theme_color_override("font_color", color)
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if size >= 26:
+		l.add_theme_font_override("font", Fonts.bold())
 	if wrap:
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	return l
+
+
+## Надпись от руки: стикеры и доска дня.
+func _hand(text: String, size: int = 22, color: Color = C_INK) -> Label:
+	var l := _lbl(text, size, color, true)
+	l.add_theme_font_override("font", Fonts.hand())
+	l.add_theme_constant_override("line_spacing", -4)
+	return l
+
+
+## Размер шрифта, при котором строка влезает в ширину.
+func _fit(s: String, size: int, width: float, font: Font = null) -> int:
+	var f: Font = font if font != null else get_theme_default_font()
+	while size > 11 and f.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x > width:
+		size -= 1
+	return size
 
 
 func _btn(text: String, cb: Callable, enabled: bool = true, tip: String = "") -> Button:
@@ -730,24 +745,40 @@ func _band_layer() -> void:
 	var cv := _vbox(0)
 	cv.alignment = BoxContainer.ALIGNMENT_CENTER
 	clock.add_child(cv)
-	var tl := _lbl(g.hm(g.t), 40, C_INK if g.t <= Game.DAY_END else C_RED)
+	var tl := _lbl(g.hm(g.t), 38, C_INK if g.t <= Game.DAY_END else C_RED)
 	tl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	tl.add_theme_font_override("font", Fonts.bold())
+	tl.add_theme_constant_override("line_spacing", -6)
 	cv.add_child(tl)
-	var dl := _lbl(Game.DAY_NAMES[g.day].to_lower(), 17, C_MUTED)
+	var dl := _lbl(Game.DAY_NAMES[g.day].to_lower(), 15, C_MUTED)
 	dl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	cv.add_child(dl)
-	_place(clock, CLOCK)
+	# циферблат на рисунке меньше и выше рамки часов: текст ставим в его круг
+	_place(clock, Rect2(CLOCK.position.x + 18, CLOCK.position.y + 4, CLOCK.size.x - 36, 150) if has_clock else CLOCK)
 	_art(clock, "wall_clock", "настенные часы; цифры рисует движок; после 18:00 — красные")
 	# коллеги: табличка с именем и занятием, место пузыря
 	for who in STATIONS:
 		var r: Rect2 = STATIONS[who]
 		var col: Color = PEOPLE[who]
 		_region(Rect2(r.position.x + 10, 90, 200, 150), "colleague_" + PEOPLE_ART[who], who + " за столом: поза по занятию (печатает / на телефоне / нет на месте)")
+		# табличка: имя и занятие на светлой плашке; длинное занятие обрезается многоточием
+		var chip := PanelContainer.new()
+		chip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		chip.clip_contents = true
+		chip.add_theme_stylebox_override("panel", _sb(Color(1, 1, 1, 0.85), Color(0, 0, 0, 0), 0, 8, 8))
 		var plate := _hbox(6)
-		var nm := _lbl(who, 18, col.darkened(0.15))
+		chip.add_child(plate)
+		var nm := _lbl(who, 17, col.darkened(0.2))
+		nm.add_theme_font_override("font", Fonts.bold())
 		plate.add_child(nm)
-		plate.add_child(_lbl("· " + g.status_of(who), 16, C_MUTED))
-		_place(plate, Rect2(r.position.x + 12, 232, r.size.x - 16, 22))
+		var stl := _lbl(g.status_of(who), 15, C_MUTED)
+		stl.clip_text = true
+		stl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		stl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		plate.add_child(stl)
+		var px: float = r.position.x + (126 if who == "Ирина" else 10)
+		var want: float = Fonts.bold().get_string_size(who, HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x + Fonts.body().get_string_size(stl.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x + 36
+		_place(chip, Rect2(px, 224, min(r.end.x - px - 8, want), 28))
 		var slot := _vbox(0)
 		slot.alignment = BoxContainer.ALIGNMENT_END
 		_place(slot, Rect2(r.position.x + 108, 6, r.size.x - 112, 130))
@@ -755,7 +786,9 @@ func _band_layer() -> void:
 		_art(slot, "bubble_" + PEOPLE_ART[who], "пузырь реплики: хвост к голове, текст печатается по букве")
 	# доска дня
 	var bv := _vbox(4)
-	bv.add_child(_lbl("%s, %s" % [Game.DAY_NAMES[g.day], Game.DAY_DATES[g.day]], 19, C_INK))
+	var date := _lbl("%s, %s" % [Game.DAY_NAMES[g.day], Game.DAY_DATES[g.day]], 26, C_INK)
+	date.add_theme_font_override("font", Fonts.hand())
+	bv.add_child(date)
 	var dues := []
 	for ff in g.folders:
 		if ff["visible"] and not ff["closed"] and ff["with"] == "" and ff["irina"]:
@@ -764,18 +797,18 @@ func _band_layer() -> void:
 		var st := PanelContainer.new()
 		st.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		st.add_theme_stylebox_override("panel", _sb(Color("#fff3a8"), Color("#e8d77a"), 1, 2, 8))
-		st.add_child(_lbl("%s — до %s" % [ff["id"], ff["deadline_label"]], 16, C_INK, true))
+		st.add_child(_hand("%s — до %s" % [ff["id"], ff["deadline_label"]], 22))
 		bv.add_child(st)
 	if dues.is_empty():
-		bv.add_child(_lbl("Срочных от Ирины нет.", 16, C_MUTED, true))
+		bv.add_child(_hand("Срочных от Ирины нет.", 22, C_MUTED))
 	if not g.rules_visible.is_empty():
 		var rid: String = g.rules_visible[g.rules_visible.size() - 1]
 		var rs := PanelContainer.new()
 		rs.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		rs.add_theme_stylebox_override("panel", _sb(RULE_TINT.get(rid, C_SEL), Color(0, 0, 0, 0.15), 1, 2, 8))
-		rs.add_child(_lbl("новое: " + Data.RULES[rid]["name"], 16, C_INK, true))
+		rs.add_child(_hand("новое: " + Data.RULES[rid]["name"], 22))
 		bv.add_child(rs)
-	_place(bv, BOARD.grow(-12))
+	_place(bv, Rect2(BOARD.position.x + 22, BOARD.position.y + 16, BOARD.size.x - 40, BOARD.size.y - 28))
 	_art(bv, "day_board", "доска дня на стене: дата, сроки Ирины и новое правило — стикерами")
 	if g.headphones_on():
 		var hp := ColorRect.new()
@@ -857,9 +890,11 @@ func _spine(f: Dictionary) -> Button:
 		line2 = "📎 " + ("чисто" if c["color"] == "green" else "красная скрепка")
 		bg = {"green": C_GREEN_BG, "red": C_RED_BG, "gray": C_GRAY_BG}[c["color"]]
 	else:
-		line2 += " · ≈%d мин" % g.folder_estimate(f)
-	var b := _btn(("НОВАЯ · " if is_new else "") + "%s  %s\n%s" % [f["id"], f["title"], line2], _act.bind("folder", f["id"]), true, _cover(f))
+		var dl := int(f["deadline"])
+		line2 = ("до %s · " % g.hm(dl) if dl > 0 and dl < Game.DAY_END else "") + "≈%d мин" % g.folder_estimate(f)
+	var b := _btn("%s%s · %s\n%s" % ["● " if is_new else "", f["id"], line2, f["title"]], _act.bind("folder", f["id"]), true, _cover(f))
 	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	b.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	b.clip_text = true
 	b.custom_minimum_size = Vector2(0, 62)
 	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -901,7 +936,8 @@ func _spine(f: Dictionary) -> Button:
 	b.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
 	for k in ["font_color", "font_hover_color", "font_pressed_color"]:
 		b.add_theme_color_override(k, C_INK)
-	b.add_theme_font_size_override("font_size", 17)
+	b.add_theme_font_size_override("font_size", 16)
+	b.add_theme_constant_override("line_spacing", -2)
 	# ярлык владельца — левая кромка корешка
 	var own := ColorRect.new()
 	own.color = _owner_color(f["owner"])
@@ -1318,16 +1354,17 @@ func _draw_stamp(c: Control, hover: bool, k: String, ok: bool) -> void:
 		c.draw_line(knob, base.get_center(), Color("#6b5a4a") if ok else Color("#b9c3c6"), 6.0)
 		c.draw_circle(knob, 11, Color("#8a6a4a") if ok else Color("#c9d3d6"))
 		c.draw_rect(base, ink)
-	var words: PackedStringArray = String(Game.STAMP_NAMES[k]).split(" ")
+	var sname: String = Game.STAMP_NAMES[k]
 	var tc: Color = ink.darkened(0.25) if ok else Color("#8a9aa0")
 	if _tex("stamp_rack") != null:
 		tc = ink.lightened(0.55) if ok else Color("#b8c6cc")
-	if words.size() > 1:
-		_text(c, Vector2(52, 25), words[0], 17, tc, c.size.x - 54)
-		_text(c, Vector2(52, 45), " ".join(words.slice(1)), 17, tc, c.size.x - 54)
-	else:
-		_text(c, Vector2(52, 36), words[0], 17, tc, c.size.x - 54)
-	_text(c, Vector2(52, 65), "%d мин" % Game.STAMP if ok else "вверх дном", 15, C_MUTED if _tex("stamp_rack") == null else Color("#c9d6db"), c.size.x - 54)
+	var tw: float = c.size.x - 56
+	var bf := Fonts.body()
+	var fs := 17
+	for nm2 in Game.STAMP_NAMES.values():
+		fs = min(fs, _fit(nm2, 17, tw, bf))
+	c.draw_string(bf, Vector2(53, 33), sname, HORIZONTAL_ALIGNMENT_LEFT, tw, fs, tc)
+	_text(c, Vector2(53, 55), "%d мин" % Game.STAMP if ok else "вверх дном", 14, C_MUTED if _tex("stamp_rack") == null else Color("#c9d6db"), tw)
 
 
 ## Регламент раскрыт поверх штампов: правило — связь с выбранным фактом.
@@ -1487,7 +1524,9 @@ func _dialog_frame(accent: Color, who_name: String) -> VBoxContainer:
 	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	h.add_child(v)
 	if who_name != "":
-		v.add_child(_lbl(who_name, 22, accent, true))
+		var wl := _lbl(who_name, 22, accent, true)
+		wl.add_theme_font_override("font", Fonts.bold())
+		v.add_child(wl)
 	_place(region, Rect2(250, 290, 962, 600))
 	_art(p, "dialog_box", "разговор у края стола: белое стекло, кромка цвета говорящего; растёт вверх")
 	return v
@@ -1527,6 +1566,8 @@ func _coach_steps(f) -> Array:
 		all_read = f["read"].size() >= f["docs"].size()
 	var closed_any := false
 	var all_done := true
+	# до шести ещё кто-то может подойти с новой папкой
+	var more_coming: bool = g.timed.any(func(ev): return not ev["fired"] and ev["at"] < Game.DAY_END)
 	for ff in g.folders:
 		if ff["visible"] and ff["closed"]:
 			closed_any = true
@@ -1545,8 +1586,9 @@ func _coach_steps(f) -> Array:
 			"Сравни листы строчку за строчкой: номер заказа, имя, даты, суммы. Если что-то не сходится, нажми на это поле — оно подсветится жёлтым. Бывает, что всё сходится и ошибки в папке нет."],
 		["link", not talk and open and sel != "", link_tries >= 1, Rect2(SIDE.position.x, RACK.position.y, BINDER_OPEN.end.x - SIDE.position.x, BINDER_OPEN.end.y - RACK.position.y), false,
 			"Поле выделено. Теперь нажми на то, что ему противоречит: на поле второго листа или на правило в регламенте справа. Верная связь станет красной нитью внизу папки, неверная отнимет 15 минут."],
-		["stamp", free and open and sel == "" and (found or all_read), closed_any, RACK, false,
-			"Когда разобрался с папкой, поставь штамп справа. Наведи мышь на штамп — появится подсказка, что он значит. Штамп вверх дном сейчас поставить нельзя. Поставить можно только один раз."],
+		# не раньше, чем игрок нашёл нить или сам сверил поля; закрывается кнопкой «Понятно»
+		["stamp", free and open and sel == "" and (found or (all_read and fact_clicks >= 2)), closed_any, RACK, true,
+			"Когда разберёшься с папкой, поставь штамп справа. Наведи мышь на штамп, и появится подсказка, что он значит. Штамп, лежащий вверх дном, сейчас поставить нельзя. Штамп ставится один раз."],
 		["clip", free and f != null and f["closed"], null, Rect2(FOLDER.position.x + 14, FOLDER.end.y - 42, FOLDER.size.x - 28, 36), true,
 			"Ирина сразу проверила папку и прикрепила скрепку. Зелёная — всё верно. Красная — что-то упущено, на ней написано что. Переделать нельзя, просто бери следующую папку из лотка."],
 		["clock", free and closed_any, false, CLOCK, true,
@@ -1555,8 +1597,9 @@ func _coach_steps(f) -> Array:
 			"Кружка — силы Алекса. Когда сил мало, читать и разбираться приходится дольше. За день силы тратятся, а восстанавливаются сном."],
 		["phone", free and g.personal_promises().size() > 0, false, PHONE, true,
 			"Ты что-то пообещал, и это сохранилось в телефоне слева внизу. Обещаний может быть не больше трёх. Нажми на телефон, чтобы их посмотреть."],
-		["leave", free and all_done, false, BAG, false,
-			"Все папки на сегодня разобраны. Нажми на сумку справа внизу, чтобы закончить рабочий день."],
+		["leave", free and all_done and closed_any, false, BAG, false,
+			("Входящие пусты. Нажми на сумку справа внизу: Алекс подождёт до шести. Если кто-то подойдёт с новым делом, время остановится на нём."
+			if more_coming else "Все папки на сегодня разобраны. Нажми на сумку справа внизу, чтобы закончить рабочий день.")],
 	]
 
 
@@ -1765,6 +1808,7 @@ func _act(kind: String, a = null) -> void:
 			if f["journal_req"]:
 				_show_doc(f, "J")
 		"fact":
+			fact_clicks += 1
 			if sel == "":
 				sel = a
 				ui_msg = "Выбран «%s». Теперь — второй факт или правило в регламенте справа." % g.fact_text(f, a)

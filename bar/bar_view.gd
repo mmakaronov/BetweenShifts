@@ -6,6 +6,7 @@ extends Control
 ## N — блокнот, M — меню, P — телефон, L — журнал, Esc — закрыть, F2 — разметка ассетов (ART_SPEC.md).
 
 const Engine3 = preload("res://scripts/story_engine.gd")
+const Fonts = preload("res://ui/fonts.gd")
 const Data = preload("res://bar/bar_data.gd")
 const Bubble = preload("res://bar/speech_bubble.gd")
 const Coach = preload("res://ui/coach.gd")
@@ -88,12 +89,7 @@ var scene_ctl: Control
 
 
 func _ready() -> void:
-	var th := Theme.new()
-	var f := SystemFont.new()
-	f.font_names = PackedStringArray(["Segoe UI", "Arial", "Noto Sans"])
-	th.default_font = f
-	th.default_font_size = 20
-	theme = th
+	theme = Fonts.theme(20)
 	_reset_drink()
 	if not embedded:
 		_show_title()
@@ -170,6 +166,8 @@ func _lbl(text: String, size: int = F_TEXT, color: Color = C_INK, wrap: bool = f
 	var l := Label.new()
 	l.text = text
 	l.add_theme_font_size_override("font_size", size)
+	if size >= 26:
+		l.add_theme_font_override("font", Fonts.bold())
 	l.add_theme_color_override("font_color", color)
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	if wrap:
@@ -215,6 +213,7 @@ func _choice_btn(text: String, cb: Callable, enabled: bool) -> Button:
 	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	b.add_theme_font_size_override("font_size", F_CHOICE)
+	b.add_theme_font_override("font", Fonts.body())
 	b.add_theme_stylebox_override("normal", _sb(Color(0.2, 0.13, 0.3, 0.55), Color(0.7, 0.42, 1, 0.35), 1, 10, 16))
 	b.add_theme_stylebox_override("hover", _sb(Color(0.36, 0.2, 0.52, 0.9), C_VIOLET, 2, 10, 16, Color(0.7, 0.42, 1, 0.35), 8))
 	b.add_theme_stylebox_override("pressed", _sb(Color(0.3, 0.16, 0.44, 0.9), C_PINK, 2, 10, 16))
@@ -638,7 +637,7 @@ func _coach_steps() -> Array:
 			"Серый вариант сейчас выбрать нельзя. В конце строки написано почему — например, Алекс чего-то не заметил."],
 		["cost", choosing and costly, false, "clock", true,
 			"Это часы. «Запас вечера» — минуты, которые можно потратить, чтобы подольше поговорить с гостем. Варианты с пометкой «мин запаса» тратят эти минуты, и на других гостей их останется меньше."],
-		["order", mixing, false, "menu", true,
+		["order", mixing, poured or served_count > 0, "menu", true,
 			"Гость сделал заказ, и мы опустились к стойке. Слева лежит меню: в нём написано, из чего сделан каждый напиток. Найди в меню то, что заказал гость."],
 		["pour", mixing, poured or served_count > 0, Rect2(440, 492, 560, 320), false,
 			"Чтобы налить, нажми на бутылку левой кнопкой мыши — это одна порция. Нажми ещё раз — будет две. Налил лишнего — нажми на бутылку правой кнопкой мыши. Последняя бутылка — алкоголь: чем больше порций, тем крепче."],
@@ -1078,7 +1077,9 @@ func _entry(st: Dictionary, i: int, fsz: int) -> Control:
 		_:
 			tcol = C_MUTED
 	if nm != "":
-		v.add_child(_lbl(nm, F_NAME, ncol))
+		var nl := _lbl(nm, F_NAME, ncol)
+		nl.add_theme_font_override("font", Fonts.bold())
+		v.add_child(nl)
 	var lab := _lbl(text, fsz, tcol, true)
 	lab.visible_characters_behavior = TextServer.VC_CHARS_AFTER_SHAPING
 	v.add_child(lab)
@@ -1420,6 +1421,13 @@ func _ov_panel(r: Rect2, bg: Color, edge: Color, id: String, desc: String, radiu
 	return v
 
 
+## Запись почерком Алекса.
+func _hand(text: String) -> Label:
+	var l := _lbl(text, 27, C_PAPER_INK, true)
+	l.add_theme_font_override("font", Fonts.hand())
+	return l
+
+
 func _ov_scroll(v: VBoxContainer) -> VBoxContainer:
 	var sc := ScrollContainer.new()
 	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -1443,12 +1451,12 @@ func _ov_notebook() -> void:
 	if e.tells.is_empty():
 		list.add_child(_lbl("пока ничего", 20, Color("#7a6a5a")))
 	for t in e.tells:
-		list.add_child(_lbl("—  " + t["text"], 20, C_PAPER_INK, true))
+		list.add_child(_hand("—  " + t["text"]))
 	list.add_child(_lbl("Записи", 22, Color("#8a4a10")))
 	if e.notes.is_empty():
 		list.add_child(_lbl("Пока пусто. Всё, что узнаешь о людях, Алекс запишет сюда.", 20, Color("#7a6a5a"), true))
 	for n in e.notes:
-		list.add_child(_lbl("—  " + n["text"], 20, C_PAPER_INK, true))
+		list.add_child(_hand("—  " + n["text"]))
 	_close_hint(v, Color("#7a6a5a"))
 
 

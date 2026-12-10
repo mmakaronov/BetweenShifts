@@ -5,6 +5,7 @@ extends Control
 
 signal finished
 
+const Fonts = preload("res://ui/fonts.gd")
 const StoryEngine = preload("res://scripts/story_engine.gd")
 const Coach = preload("res://ui/coach.gd")
 const Art = preload("res://ui/art.gd")
@@ -74,12 +75,7 @@ func play(file: String, label: String = "start") -> void:
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	var th := Theme.new()
-	var f := SystemFont.new()
-	f.font_names = PackedStringArray(["Segoe UI", "Arial", "Noto Sans"])
-	th.default_font = f
-	th.default_font_size = 20
-	theme = th
+	theme = Fonts.theme(20)
 
 
 func _unhandled_input(ev: InputEvent) -> void:
@@ -301,7 +297,9 @@ func _hud(place: String) -> void:
 	h.add_child(_lbl("деньги %d" % State.money, 20, Color("#9fe3a8")))
 	p.position = Vector2(24, 20)
 	add_child(p)
-	var pl := _lbl(PLACES[place][3], 18, Color(1, 1, 1, 0.6))
+	var pl := _lbl(PLACES[place][3], 18, Color(1, 1, 1, 0.85))
+	pl.add_theme_color_override("font_outline_color", Color(0.05, 0.06, 0.1, 0.75))
+	pl.add_theme_constant_override("outline_size", 6)
 	pl.position = Vector2(W - 400, 26)
 	pl.size = Vector2(376, 30)
 	pl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
@@ -356,6 +354,7 @@ func _box() -> void:
 			b.focus_mode = Control.FOCUS_NONE
 			b.custom_minimum_size = Vector2(0, 50)
 			b.add_theme_font_size_override("font_size", 22)
+			b.add_theme_font_override("font", Fonts.body())
 			b.add_theme_stylebox_override("normal", _sb(Color(1, 1, 1, 0.06), Color(1, 1, 1, 0.18), 1, 10, 16))
 			b.add_theme_stylebox_override("hover", _sb(Color(1, 1, 1, 0.16), Color("#d9c6ff"), 2, 10, 16))
 			b.add_theme_stylebox_override("pressed", _sb(Color(1, 1, 1, 0.2), Color("#d9c6ff"), 2, 10, 16))
@@ -401,6 +400,7 @@ func _entry(st: Dictionary, i: int) -> Control:
 			tcol = Color("#ece6f4")
 	if name != "":
 		var nl := _lbl(name, 21, SPEAKERS.get(name, Color("#e0d0ff")))
+		nl.add_theme_font_override("font", Fonts.bold())
 		v.add_child(nl)
 	var lab := _lbl(text, 24, tcol, true)
 	lab.visible_characters_behavior = TextServer.VC_CHARS_AFTER_SHAPING
