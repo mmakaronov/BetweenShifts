@@ -20,7 +20,7 @@ const THOUGHTS := [[73, "Кофе бы…"], [43, "Буквы начинают �
 const OPTIONAL := ["K2", "K5", "K11", "K12", "K14", "MT_PHONE", "KM3", "KF2"]
 const DAY_NAMES := {"mon": "Понедельник", "tue": "Вторник", "thu": "Четверг", "fri": "Пятница"}
 const DAY_DATES := {"mon": "16.11", "tue": "17.11", "thu": "19.11", "fri": "20.11"}
-const ADVANCE := 90
+const ADVANCE := 110
 const ADVANCE_BONUS := 40
 const BUBBLE_LIFE := 3
 const STAMP_NAMES := {"approve": "Одобрить", "return": "Вернуть", "reject": "Отклонить",
@@ -994,7 +994,8 @@ func resolve(idx: int) -> void:
 			var adv := ADVANCE + (ADVANCE_BONUS if ti >= 4 else 0)
 			stats["fri"]["advance"] = adv
 			flags["fri_talk"] = "холодно" if ti <= -2 else ("ровно" if ti < 4 else "тепло")
-			if ti >= 7:
+			# предложение — только тому, кто хоть раз оставался с ней после шести
+			if ti >= 7 and State.flags.has("office_eve_1"):
 				flags["irina_offer"] = true
 			if idx == 1:
 				flags["told_irina"] = true
@@ -1212,7 +1213,7 @@ func _grade(f: Dictionary, kind: String) -> void:
 			_bubble("Вера", "По правилам верно, но её жалко.")
 	elif kind == "approve" and f["contras"].size() > 0:
 		text = "Пропуск. " + f["clip_red"]
-		_trust("Ирина", -2)
+		_trust("Ирина", -1)
 	elif kind == "return" and f["correct"] == "reject":
 		text = "Недосмотр: это подлог, а не ошибка в бумагах. " + f["clip_red"]
 		_trust("Ирина", -1)

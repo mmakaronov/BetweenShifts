@@ -285,7 +285,7 @@ func _day_steps(d: String) -> Array:
 				{"t": "do", "f": State.pay_rent}, _st("sat_rent"), {"t": "sleep"}]
 		"sun":
 			s += [_st("sun_morning"), {"t": "if", "c": _irina_letter, "then": [_st("sun_irina")]},
-				_st("sun_hanna"), _st("sun_julian"), {"t": "schedule"}, {"t": "ending"}, {"t": "final"}]
+				_st("sun_hanna"), _st("sun_julian"), {"t": "schedule"}, {"t": "ending"}, _st("people"), {"t": "final"}]
 	return s
 
 
@@ -294,7 +294,7 @@ func _thu_taken() -> bool:
 
 
 func _irina_letter() -> bool:
-	return State.flags.has("irina_offer") or State.trust("Ирина") >= State.CFG["END_OFFICE_IRINA"]
+	return State.office_offer()
 
 
 func _to_2230() -> void:
@@ -457,6 +457,7 @@ func _bar_done(res: Dictionary, day_id: String) -> void:
 	else:
 		var d := State.day()
 		State.shifts[d] = "done"
+		State.flags["shift_done_" + d] = true
 		State.bar_done += 1
 		State.remove_promise("shift_" + d)
 		State.remove_promise("hanna17")
@@ -583,6 +584,34 @@ func _morning_messages() -> Array:
 			out.append(["Мама", "Пятница! Отдохни на выходных, ладно?"])
 		"sat":
 			out.append(["Хозяйка квартиры", "Алекс, добрый день. Напоминаю: аренда сегодня, до полуночи. 300."])
+	out += _missed_messages()
+	return out
+
+
+## Что прошло без Алекса вчера вечером: гости бара (пишет Миса) и вечер Ирины (пишет Джулиан).
+## Так игрок видит, какую часть недели он отдал, когда выбрал другое.
+func _missed_messages() -> Array:
+	var out: Array = []
+	if State.day_i < 1:
+		return out
+	var y: String = State.DAYS[State.day_i - 1]
+	var f: Dictionary = State.flags
+	if y in ["tue", "thu", "fri"] and State.shifts.get(y, "") != "done":
+		match y:
+			"tue":
+				out.append(["Миса", "Новенький, а ты где был? Вчера приходила девушка с огромной папкой, рисует вывески. И парень всё спрашивал, когда у нас живая музыка."])
+			"thu":
+				out.append(["Миса", "Пропустил живой вечер, знаешь? Шеф опять учил всех своему «Таксисту», а Велосипед полвечера рассказывал про какой-то офис с фикусом."])
+			"fri":
+				if f.has("met_nina"):
+					out.append(["Миса", "Вчера приходила твоя художница, с мамой. Спрашивала новенького. Что ей сказать в следующий раз?"])
+				else:
+					out.append(["Миса", "Вчера девушка с мамой праздновала новую работу. Мама заказала «Праздник» на весь стол. Угадаешь, что заказала дочь?"])
+	if y in ["tue", "wed", "thu"] and State.is_office_day() and not f.has("ot_noticed_" + y) and not f.has("office_eve_3"):
+		if f.has("office_eve_1"):
+			out.append(["Джулиан", "Ирина вчера уходила и посмотрела на твой стол. Ты где был? Я так, считаю."])
+		else:
+			out.append(["Джулиан", "Я вчера до восьми сидел, закрыл девять. Ирина осталась после меня, когда я уходил, у неё ещё горел свет. Это я к слову."])
 	return out
 
 
@@ -613,8 +642,11 @@ func _actions() -> Array:
 		var st: int = State.shift_start()
 		out.append(["bar", "Смена в баре, %s — обещал Ханне" % State.hm(st), true, 0,
 			-(State.CFG["E_BAR_BIG"] if d == "sat" else State.CFG["E_BAR_SHIFT"]), 0, t <= st + 60, "смена уже идёт без тебя", ""])
-	if d in ["mon", "tue", "fri"] and t <= 18 * 60 + 30:
-		out.append(["ot", "Остаться на переработку до 20:00", true, 20 * 60 - t, -State.CFG["E_OFFICE_OT"], State.CFG["M_OFFICE_OT"],
+	if d in ["tue", "wed", "thu", "fri"] and t <= 18 * 60 + 30:
+		var ot_name := "Остаться в офисе до 20:00"
+		if not State.flags.has("office_eve_3"):
+			ot_name += " — Ирина тоже задерживается"
+		out.append(["ot", ot_name, true, 20 * 60 - t, -State.CFG["E_OFFICE_OT"], State.CFG["M_OFFICE_OT"],
 			State.ot_week < State.CFG["OT_PER_WEEK"] and State.energy >= State.CFG["OT_ENERGY_MIN"] and not shift,
 			"сегодня смена в баре" if shift else ("нет сил" if State.energy < State.CFG["OT_ENERGY_MIN"] else "за неделю хватит"), ""])
 	if d == "wed" and State.flags.has("julian_asked"):
@@ -722,11 +754,10 @@ func _do_action(a: Array) -> void:
 			State.ot_week += 1
 			State.add_energy(a[4])
 			State.add_money(a[5], "Переработка")
-			if not State.flags.has("ot_noticed_" + State.day()):
-				State.flags["ot_noticed_" + State.day()] = true
-				State.add_trust("Ирина", 1)
+			# доверие Ирины теперь дают сами вечера «Офиса после шести», а не факт переработки
+			State.flags["ot_noticed_" + State.day()] = true
 			steps.push_front({"t": "evening"})
-			steps.push_front(_st("home", "overtime"))
+			steps.push_front(_st("office_evening"))
 			_next_step()
 			return
 	State.add_time(a[3])

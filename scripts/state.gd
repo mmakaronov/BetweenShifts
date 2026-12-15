@@ -21,11 +21,11 @@ const CFG := {
 	"E_REST": 10, "E_MEAL_HOME": 5, "E_MEAL_WITH": 6, "E_WALK": 4, "E_CALL_EASY": 5, "E_CALL_HARD": 10,
 	"E_SOC_COFFEE": 5, "E_SOC_HELP": 15,
 	"E_SLEEP_A": 40, "E_SLEEP_B": 30, "E_SLEEP_C": 15,
-	"M_INTRO": 20, "M_BILL_1": 45, "M_BILL_2": 60, "M_RENT": 300, "M_OFFICE_OT": 20, "M_BAR_CLOSE": 15,
+	"M_INTRO": 20, "M_BILL_1": 45, "M_BILL_2": 60, "M_RENT": 300, "M_OFFICE_OT": 35, "M_BAR_CLOSE": 15,
 	"M_MEAL_HOME": 4, "M_MEAL_WITH": 12, "M_COFFEE": 5, "M_PARENTS": 150,
-	"PROMISES_MAX": 3, "BURN_THRESHOLD": -20, "OT_PER_WEEK": 2, "OT_ENERGY_MIN": 10,
+	"PROMISES_MAX": 3, "BURN_THRESHOLD": -20, "OT_PER_WEEK": 3, "OT_ENERGY_MIN": 10,
 	"END_OFFICE_IRINA": 7, "END_BAR_HANNAH": 6, "END_BAR_SHIFTS": 2,
-	"END_BAL_IRINA": 4, "END_BAL_HANNAH": 4, "END_BAL_SKILLS": 2, "END_BAL_ENERGY": 45,
+	"END_BAL_IRINA": 3, "END_BAL_HANNAH": 3, "END_BAL_SKILLS": 2, "END_BAL_ENERGY": 45,
 	"SWAP_HANNAH_MIN": 3,
 }
 ## Уровни сложности меняют только траты сил, запас бара и подсказки (раздел 11).
@@ -440,11 +440,19 @@ func pay_rent() -> void:
 		add_money(-money, "Аренда (не хватило %d)" % debt)
 
 
+## Есть ли у Алекса предложение Ирины (письмо в воскресенье и финал «Офис»).
+func office_offer() -> bool:
+	return flags.has("office_eve_2") or flags.has("irina_offer") \
+		or (flags.has("office_eve_1") and trust("Ирина") >= CFG["END_OFFICE_IRINA"])
+
+
 ## Какие варианты расписания открыты и почему закрыты остальные. Возвращает {id: [ok, причина]}.
 func ending_options() -> Dictionary:
 	var out := {}
-	out["office"] = [trust("Ирина") >= CFG["END_OFFICE_IRINA"] or flags.has("irina_offer"),
-		"Её предложения у меня нет."]
+	# офис открывают вечера с Ириной: два из трёх, или один при очень высоком доверии за дневную работу.
+	# Одной дневной работы мало — днём в офисе все, выбор делается вечером.
+	out["office"] = [office_offer(),
+		"Мы с Ириной так и не договорили." if flags.has("office_eve_1") else "Её предложения у меня нет."]
 	out["bar"] = [(trust("Ханна") >= CFG["END_BAR_HANNAH"] or flags.has("hanna_offer")) and bar_done >= CFG["END_BAR_SHIFTS"],
 		"Ханна не звала меня насовсем." if bar_done >= CFG["END_BAR_SHIFTS"] else "Я почти не стоял за стойкой."]
 	var bal_ok: bool = trust("Ирина") >= CFG["END_BAL_IRINA"] and trust("Ханна") >= CFG["END_BAL_HANNAH"] \

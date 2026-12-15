@@ -424,6 +424,10 @@ func begin(day: String) -> void:
 	match day:
 		"mon":
 			g.start_monday(State.energy)
+			if State.flags.has("mon_early"):
+				# вышел из дома раньше и не позавтракал: двадцать минут до планёрки
+				g.t = 520
+				g._log("Пришёл к 08:40, до планёрки двадцать минут.")
 		"tue":
 			g.start_tuesday(State.energy)
 		"thu":
