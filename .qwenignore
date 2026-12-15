@@ -1,0 +1,36 @@
+# Кэш и внутренности редактора Godot
+.godot/
+
+# Бинарные ассеты (Qwen читает код и тексты, а не пиксели/звук)
+*.png
+*.jpg
+*.jpeg
+*.webp
+*.bmp
+*.gif
+*.svg
+*.ttf
+*.otf
+*.wav
+*.ogg
+*.mp3
+*.exe
+*.bat
+
+# Служебные файлы импорта и UID
+*.import
+*.uid
+*.ctex
+
+# Сторонний плагин Dialogic (версию не меняем, лезть внутрь без нужды не надо)
+addons/
+
+# Тяжёлые демо-ресурсы темплейта (но НЕ игнорируем скрипты/сцены/стили меню)
+template/Assets/
+template/Templates/
+template/TestStuff/Assets/
+
+# Возможные локальные артефакты/логи/скриншоты
+screenshots/
+tests/screenshots/
+*.log

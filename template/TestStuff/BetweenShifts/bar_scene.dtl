@@ -1,0 +1,3 @@
+[background arg="res://TestStuff/Assets/Backgrounds/Between_Shifts/bar.png" fade="0.0"]
+join Ханна center [animation="Zoom Center In"]
+Ханна: Привет

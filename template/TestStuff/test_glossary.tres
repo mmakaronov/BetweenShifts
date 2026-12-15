@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="DialogicGlossary" format=3 uid="uid://hyh6eismdcy6"]
+
+[ext_resource type="Script" uid="uid://80elcodyqohb" path="res://addons/dialogic/Modules/Glossary/glossary_resource.gd" id="1_6ck38"]
+
+[resource]
+script = ExtResource("1_6ck38")
+entries = {
+"The ring": {
+"alternatives": ["ring"],
+"case_sensitive": true,
+"extra": "Wait is doesn't make me invisible? Dang.",
+"name": "The ring",
+"text": "This mysterious artifact has to be protected at all cost!",
+"title": "The ring of Pygmi Catalpa"
+},
+"ring": "The ring",
+"Компания": {
+"name": "Компания"
+},
+"Энергия": {
+"color": Color(0.76, 1, 0, 1),
+"name": "Энергия",
+"text": "Физические и эмоциональные силы Алекса. Тратится на смены и действия, восстанавливается сном. При низкой энергии мини-игры сложнее, а диалоги грубее."
+}
+}
