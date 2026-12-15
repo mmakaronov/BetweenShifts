@@ -459,7 +459,7 @@ func _process(_d: float) -> void:
 			feed_seen = item["id"]
 			if bub.has(item["who"]):
 				bub[item["who"]]["queue"].append(item)
-	var now := Time.get_ticks_msec()
+	var now := State.now_ms()
 	for who in bub:
 		var st: Dictionary = bub[who]
 		var a: Dictionary = st["active"]
@@ -602,7 +602,7 @@ func _build_shift() -> void:
 		anim_start = 0
 		shown_upto = e.chat.size()
 	elif anim_start == 0:
-		anim_start = Time.get_ticks_msec()
+		anim_start = State.now_ms()
 	if art_mode:
 		_art_overlay()
 	else:
@@ -611,7 +611,8 @@ func _build_shift() -> void:
 
 # ---------------------------------------------------------------- подсказки для новичка
 
-## Шаги обучения по порядку: [id, когда показать, когда шаг выполнен, цель, нужна ли кнопка «Понятно», текст].
+## Шаги обучения по порядку: [id, когда показать, когда шаг выполнен, цель, (не используется), текст].
+## Пока подсказка открыта, смена стоит; закрывается она всегда кнопкой «Понятно».
 ## Показывается первый невыполненный шаг, который сейчас уместен. Выполненные не повторяются до конца запуска.
 func _coach_steps() -> Array:
 	var mixing: bool = e.state == "mix"
@@ -670,13 +671,10 @@ func _coach_layer() -> void:
 		var tgt = nodes.get(st[3]) if st[3] is String else st[3]
 		if tgt == null:
 			continue
-		if st[2] == null:
-			# шаг на один показ: исчезнет при следующем действии игрока
-			coach_done[id] = true
 		coach_now = id
 		var c := Coach.new()
 		add_child(c)
-		c.setup(tgt, st[5], _coach_ok.bind(id) if st[4] else Callable(), _coach_off, C_CYAN, C_INK, Color("#1b1428"))
+		c.setup(tgt, st[5], _coach_ok.bind(id), _coach_off, C_CYAN, C_INK, Color("#1b1428"))
 		return
 
 

@@ -582,7 +582,7 @@ func _process(_d: float) -> void:
 			feed_seen = item["id"]
 			if bub.has(item["who"]):
 				bub[item["who"]]["queue"].append(item)
-	var now := Time.get_ticks_msec()
+	var now := State.now_ms()
 	for who in bub:
 		var st: Dictionary = bub[who]
 		var a: Dictionary = st["active"]
@@ -1558,7 +1558,8 @@ func _dialog_event() -> void:
 
 # ---------------------------------------------------------------- подсказки для новичка
 
-## Шаги обучения по порядку: [id, когда показать, когда выполнен (null — показать один раз), цель, нужна ли «Понятно», текст].
+## Шаги обучения по порядку: [id, когда показать, когда выполнен (null — показать один раз), цель, (не используется), текст].
+## Пока подсказка открыта, игра стоит; закрывается она всегда кнопкой «Понятно».
 func _coach_steps(f) -> Array:
 	var talk: bool = g.pending.size() > 0
 	var free: bool = not talk and g.mini.is_empty() and confirm == "" and overlay == ""
@@ -1623,12 +1624,10 @@ func _coach_layer(f) -> void:
 		var tgt = nodes.get(st[3]) if st[3] is String else st[3]
 		if tgt == null:
 			continue
-		if st[2] == null and not st[4]:
-			coach_done[id] = true
 		coach_now = id
 		var c := Coach.new()
 		add_child(c)
-		c.setup(tgt, st[5], _coach_ok.bind(id) if st[4] else Callable(), _coach_off, C_AQUA, C_INK, Color("#fbfeff"))
+		c.setup(tgt, st[5], _coach_ok.bind(id), _coach_off, C_AQUA, C_INK, Color("#fbfeff"))
 		return
 
 

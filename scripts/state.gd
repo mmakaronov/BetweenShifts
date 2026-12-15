@@ -75,6 +75,15 @@ var coach_done := {}
 var scene_bg := ""
 
 
+## Часы для всего, что идёт в реальном времени (пузыри коллег, печать текста).
+## Пока открыта подсказка, они стоят: подсказка прибавляет своё время к paused_ms.
+var paused_ms := 0
+
+
+func now_ms() -> int:
+	return Time.get_ticks_msec() - paused_ms
+
+
 func _ready() -> void:
 	new_game("normal")
 

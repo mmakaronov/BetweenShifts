@@ -96,7 +96,12 @@
 
 == lunch.vera.asks
 Вера: Я на кухню. Пойдёшь?
+@если флаг:vera_coffee -> lunch.vera.asks.again
 * До этого мы с ней говорили только о работе.
+-> lunch.choice
+
+== lunch.vera.asks.again
+* Во вторник мы с ней уже пили там кофе. Теперь она звала меня как своего.
 -> lunch.choice
 
 == lunch.choice

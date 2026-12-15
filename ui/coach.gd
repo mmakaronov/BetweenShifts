@@ -1,7 +1,8 @@
 extends Control
 ## Подсказка для новичка: затемняет всё, кроме нужного места, обводит его пульсирующей рамкой
-## и показывает рядом карточку с одной простой инструкцией. Клики проходят насквозь —
-## подсказка ничего не блокирует, кроме своей кнопки «Понятно».
+## и показывает рядом карточку с одной простой инструкцией. Пока подсказка открыта, игра стоит:
+## клики и клавиши до игры не доходят, пузыри и печать текста ждут (State.paused_ms).
+## Закрывается только кнопкой «Понятно» (или Enter / пробел).
 ## Цель — либо узел (его прямоугольник читается каждый кадр, раскладка может ещё не собраться),
 ## либо готовый прямоугольник на холсте.
 
@@ -10,6 +11,8 @@ var target_rect := Rect2()
 var accent := Color("#1aa6b7")
 var card: PanelContainer
 var canvas := Vector2(1600, 900)
+var ok_call := Callable()
+var last_ms := 0
 const CARD_W := 540.0
 
 
@@ -19,7 +22,10 @@ func setup(target, text: String, ok_cb: Callable, hide_cb: Callable, col: Color,
 		target_node = target
 	elif target is Rect2:
 		target_rect = target
-	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ok_call = ok_cb
+	last_ms = Time.get_ticks_msec()
+	# перехватывает все клики под собой: пока подсказка открыта, в игре ничего не нажать
+	mouse_filter = Control.MOUSE_FILTER_STOP
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	card = PanelContainer.new()
 	card.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -102,7 +108,28 @@ func _rect() -> Rect2:
 	return Rect2()
 
 
+## Клавиши тоже не доходят до игры: Enter и пробел нажимают «Понятно», Escape проходит (меню).
+func _input(ev: InputEvent) -> void:
+	if not (ev is InputEventKey) or not ev.pressed or ev.keycode == KEY_ESCAPE:
+		return
+	get_viewport().set_input_as_handled()
+	if ev.keycode in [KEY_ENTER, KEY_KP_ENTER, KEY_SPACE] and not ev.echo and ok_call.is_valid():
+		ok_call.call()
+
+
+func _exit_tree() -> void:
+	_hold_time()
+
+
+## Пока подсказка на экране, реальное время игры стоит.
+func _hold_time() -> void:
+	var now := Time.get_ticks_msec()
+	State.paused_ms += now - last_ms
+	last_ms = now
+
+
 func _process(_d: float) -> void:
+	_hold_time()
 	queue_redraw()
 	var r := _rect()
 	var ch: float = max(card.size.y, 120.0)

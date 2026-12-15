@@ -585,6 +585,23 @@ func _morning_messages() -> Array:
 		"sat":
 			out.append(["Хозяйка квартиры", "Алекс, добрый день. Напоминаю: аренда сегодня, до полуночи. 300."])
 	out += _missed_messages()
+	out += _hanna_replies()
+	return out
+
+
+## Ответ Ханны на отказ от смены, отправленный этим утром.
+func _hanna_replies() -> Array:
+	var out: Array = []
+	var names := {"tue": "во вторник", "thu": "в четверг", "fri": "в пятницу"}
+	for d in ["tue", "thu", "fri", "sat"]:
+		if State.flags.get("hanna_ok_" + d, "") != State.day():
+			continue
+		if d == "sat":
+			out.append(["Ханна", "Суббота? Ладно. Без тебя будет тяжелее, но справимся. Спасибо, что не в последний день."])
+		elif d == State.day():
+			out.append(["Ханна", "Сегодня? Хорошо, что утром сказал. Найду кого-нибудь."])
+		else:
+			out.append(["Ханна", "Поняла. Позову Мису %s, она давно просила лишнюю смену." % names[d]])
 	return out
 
 
@@ -617,6 +634,8 @@ func _missed_messages() -> Array:
 
 func _refuse(d: String) -> void:
 	State.refuse_shift(d)
+	# Ханна отвечает в том же телефоне, сразу под сообщениями
+	State.flags["hanna_ok_" + d] = State.day()
 	_morning_refresh()
 
 
