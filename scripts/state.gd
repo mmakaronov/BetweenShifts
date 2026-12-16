@@ -68,6 +68,15 @@ var promise_seq := 0
 var lies: Array = []
 var plan := {}
 var ending := ""
+## Для слотовых сохранений: текущая стадия (card, morning, office, bar_monday, bar_tuesday...)
+var save_stage := ""
+## Точка входа: энергия/время до офиса/бара
+var office_entry_energy := 0
+var office_entry_time := 0
+var bar_entry_energy := 0
+var bar_entry_time := 0
+## Для тестового входа из меню через Dialogic
+var test_jump := ""
 ## Подсказки для новичка — общие для всех экранов: показанная однажды не повторяется.
 var coach_on := true
 var coach_done := {}
@@ -107,6 +116,12 @@ func new_game(diff: String) -> void:
 	lies = []
 	plan = {}
 	ending = ""
+	save_stage = ""
+	office_entry_energy = 0
+	office_entry_time = 0
+	bar_entry_energy = 0
+	bar_entry_time = 0
+	test_jump = ""
 	_new_day_counters()
 
 
@@ -466,15 +481,54 @@ func ending_options() -> Dictionary:
 const SAVE := "user://week.json"
 
 
-func save_game() -> void:
-	var d := {
+## Выдаёт Dictionary для сохранения в слот (доп. поля для office: trust, promises, flags, prep, signals_done, stats, outcome).
+func get_save_data() -> Dictionary:
+	return {
 		"difficulty": difficulty, "day_i": day_i, "time": time, "energy": energy, "money": money, "debt": debt,
 		"flags": flags, "skills": skills, "shifts": shifts, "bar_done": bar_done, "meal_with": meal_with,
 		"ot_week": ot_week, "walked": walked, "diary": diary, "money_log": money_log, "burned": burned,
-		"overslept": overslept, "promise_seq": promise_seq, "lies": lies,
+		"overslept": overslept, "promise_seq": promise_seq, "lies": lies, "plan": plan, "ending": ending,
+		"save_stage": save_stage,
+		"office_entry_energy": office_entry_energy, "office_entry_time": office_entry_time,
+		"bar_entry_energy": bar_entry_energy, "bar_entry_time": bar_entry_time,
+		"energy_sunday": energy_sunday,
 		"office": {"trust": office.trust, "promises": office.promises, "flags": office.flags, "prep": office.prep,
 			"signals_done": office.signals_done, "stats": office.stats, "outcome": office.outcome},
 	}
+
+
+## Загружает данные из Dictionary (обратная get_save_data).
+func load_save_data(data: Dictionary) -> void:
+	## Сначала новая игра
+	new_game(data.get("difficulty", "normal"))
+	## Потом восстанавливаем поля
+	for k in ["day_i", "time", "energy", "money", "debt", "bar_done", "ot_week", "promise_seq", "energy_sunday"]:
+		set(k, int(data.get(k, get(k))))
+	for k in ["flags", "skills", "shifts", "meal_with", "diary", "money_log", "lies", "plan"]:
+		set(k, data.get(k, get(k)))
+	walked = data.get("walked", false)
+	burned = data.get("burned", false)
+	overslept = data.get("overslept", false)
+	ending = data.get("ending", ending)
+	save_stage = data.get("save_stage", "")
+	office_entry_energy = int(data.get("office_entry_energy", office_entry_energy))
+	office_entry_time = int(data.get("office_entry_time", office_entry_time))
+	bar_entry_energy = int(data.get("bar_entry_energy", bar_entry_energy))
+	bar_entry_time = int(data.get("bar_entry_time", bar_entry_time))
+	## office
+	var o: Dictionary = data.get("office", {})
+	for k in o.get("trust", {}):
+		office.trust[k] = int(o["trust"][k])
+	office.promises = o.get("promises", [])
+	office.flags = o.get("flags", office.flags)
+	office.prep = o.get("prep", false)
+	office.signals_done = o.get("signals_done", {})
+	office.stats = o.get("stats", {})
+	office.outcome = o.get("outcome", {})
+
+
+func save_game() -> void:
+	var d := get_save_data()
 	var f := FileAccess.open(SAVE, FileAccess.WRITE)
 	if f != null:
 		f.store_string(JSON.stringify(d))
@@ -491,21 +545,5 @@ func load_game() -> bool:
 	var d = JSON.parse_string(f.get_as_text())
 	if typeof(d) != TYPE_DICTIONARY:
 		return false
-	new_game(d.get("difficulty", "normal"))
-	for k in ["day_i", "time", "energy", "money", "debt", "bar_done", "ot_week", "promise_seq"]:
-		set(k, int(d.get(k, get(k))))
-	for k in ["flags", "skills", "shifts", "meal_with", "diary", "money_log", "lies"]:
-		set(k, d.get(k, get(k)))
-	walked = d.get("walked", false)
-	burned = d.get("burned", false)
-	overslept = d.get("overslept", false)
-	var o: Dictionary = d.get("office", {})
-	for k in o.get("trust", {}):
-		office.trust[k] = int(o["trust"][k])
-	office.promises = o.get("promises", [])
-	office.flags = o.get("flags", office.flags)
-	office.prep = o.get("prep", false)
-	office.signals_done = o.get("signals_done", {})
-	office.stats = o.get("stats", {})
-	office.outcome = o.get("outcome", {})
+	load_save_data(d)
 	return true

@@ -1,12 +1,16 @@
 extends CanvasLayer
 
 ## Script that manages the main menu buttons
+## Note: Uses SaveManager autoload for save/load operations.
 
 ## A tween that controls the pitch of the main menu button sounds
 ## These sounds get higher pitched, when buttons are hovered in quick succession
 var main_menu_button_pitch_tween: Tween
 
-@export var beginning_timeline := "TestTimeline"
+@export var beginning_timeline := "test_entry"
+## Reference to SaveManager autoload
+var SaveManager: Node
+
 
 func _ready() -> void:
 	## Connect buttons to hovered, unhovered and pressed
@@ -17,6 +21,8 @@ func _ready() -> void:
 		button.mouse_exited.connect(_on_button_unhovered.bind(button))
 		button.pressed.connect(_on_button_pressed.bind(button))
 
+	SaveManager = get_node("/root/SaveManager")
+	
 	open()
 
 	Dialogic.signal_event.connect(_on_dialogic_signal_event)
@@ -41,11 +47,21 @@ func open() -> void:
 	%Quit.visible = !OS.has_feature("web")
 
 
+func _leave_to_week(where: String) -> void:
+	State.test_jump = where
+	if Dialogic.has_method("end_timeline"):
+		Dialogic.end_timeline()
+	Dialogic.clear()
+	_set_dialogic_layers_visible(false)
+	get_tree().change_scene_to_file("res://scenes/main.tscn")
+
 func _on_dialogic_signal_event(arg: Variant) -> void:
-	if arg == "GAME_END":
+	if arg == "TEST_OFFICE":
+		_leave_to_week("office")
+	elif arg == "TEST_BAR":
+		_leave_to_week("bar")
+	elif arg == "GAME_END":
 		Dialogic.clear()
-		## Assuming that the end of the game was reached,
-		## We don't want to keep suggestion to "Continue" from the last save.
 		Dialogic.Save.set_latest_slot("")
 		open()
 
@@ -54,13 +70,20 @@ func _on_dialogic_signal_event(arg: Variant) -> void:
 ################################################################################
 
 func _on_start_pressed() -> void:
+	State.new_game("normal")
+	State.save_stage = ""
+	_set_dialogic_layers_visible(true)
+	_show_dialogic_layers()
 	Dialogic.start(beginning_timeline)
 	hide()
 
 
 func _on_continue_pressed() -> void:
-	Dialogic.Save.load(Dialogic.Save.get_latest_slot())
-	hide()
+	var slot := Dialogic.Save.get_latest_slot()
+	if slot == "":
+		return
+	if SaveManager.load_from_slot(slot):
+		get_tree().change_scene_to_file("res://scenes/main.tscn")
 
 
 func _on_load_pressed() -> void:
@@ -124,6 +147,32 @@ func _on_main_menu_button_sound_finished() -> void:
 
 
 func _on_button_pressed(button: Button) -> void:
-	%ButtonPressedSound.play()
+	if is_inside_tree() and is_instance_valid(%ButtonPressedSound) and %ButtonPressedSound.is_inside_tree():
+		%ButtonPressedSound.play()
+
+func _set_dialogic_layers_visible(v: bool) -> void:
+	_walk_dialogic_layers(get_tree().root, v)
+	if has_node("/root/Dialogic"):
+		_walk_dialogic_layers(get_node("/root/Dialogic"), v)
+
+func _walk_dialogic_layers(node: Node, v: bool) -> void:
+	for c in node.get_children():
+		if c is CanvasLayer:
+			var nm := String(c.name).to_lower()
+			if nm.contains("dialogic") or nm.contains("textbox") or nm.contains("style") or nm.contains("fantasy"):
+				c.visible = v
+				c.process_mode = Node.PROCESS_MODE_INHERIT if v else Node.PROCESS_MODE_DISABLED
+		_walk_dialogic_layers(c, v)
+
+func _show_dialogic_layers() -> void:
+	_toggle_dialogic_canvas_layers(get_tree().root, true)
+
+func _toggle_dialogic_canvas_layers(node: Node, v: bool) -> void:
+	for c in node.get_children():
+		if c is CanvasLayer:
+			var nm := String(c.name).to_lower()
+			if nm.contains("dialogic") or nm.contains("fantasy") or nm.contains("textbox") or nm.contains("style"):
+				c.visible = v
+		_toggle_dialogic_canvas_layers(c, v)
 
 #endregion

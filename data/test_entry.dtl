@@ -1,0 +1,13 @@
+[background arg="#000000" fade="0.0"]
+[wait time="1.0"]
+
+label beginning
+Выберите, куда хотите попасть:
+
+- В офис
+	[signal arg="TEST_OFFICE"]
+
+- В бар
+	[signal arg="TEST_BAR"]
+
+# End

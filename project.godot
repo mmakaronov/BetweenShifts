@@ -16,7 +16,7 @@ compatibility/default_parent_skeleton_in_mesh_instance_3d=true
 
 config/name="BetweenShifts"
 config/version="1.0"
-run/main_scene="res://scenes/main.tscn"
+run/main_scene="res://template/DialogicFantasyMenu/main_menu.tscn"
 config/features=PackedStringArray("4.7", "GL Compatibility")
 config/icon="uid://dodrnxlmm7lij"
 
@@ -24,6 +24,7 @@ config/icon="uid://dodrnxlmm7lij"
 
 Dialogic="*uid://ds2q0uclmolvu"
 State="*res://scripts/state.gd"
+SaveManager="*res://scripts/save_manager.gd"
 
 [dialogic]
 
@@ -41,7 +42,8 @@ directories/dch_directory={
 }
 directories/dtl_directory={
 "TestTimeline": "res://template/TestStuff/TestTimeline.dtl",
-"bar_scene": "res://template/TestStuff/BetweenShifts/bar_scene.dtl"
+"bar_scene": "res://template/TestStuff/BetweenShifts/bar_scene.dtl",
+"test_entry": "res://data/test_entry.dtl"
 }
 text/letter_speed=0.01
 text/initial_text_reveal_skippable=true

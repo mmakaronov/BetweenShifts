@@ -29,18 +29,50 @@ var office_start_energy := 0
 
 
 func _ready() -> void:
-	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	size = Vector2(W, H)
+	var vp := get_viewport_rect().size
+	scale = Vector2(vp.x / W, vp.y / H)
 	theme = Fonts.theme(20)
-	_title()
+	_hide_dialogic_layers()
+	if State.test_jump != "":
+		var where: String = State.test_jump
+		State.test_jump = ""
+		_jump_tuesday(where)
+		return
+	if SaveManager.has_any_slot() and State.save_stage != "":
+		_resume_stage(State.save_stage)
+	else:
+		_title()
 
 
 func _unhandled_input(ev: InputEvent) -> void:
-	if ev is InputEventKey and ev.pressed and ev.physical_keycode == KEY_F11:
+	if not (ev is InputEventKey and ev.pressed and not ev.echo):
+		return
+	if ev.physical_keycode == KEY_F11:
 		var m := DisplayServer.window_get_mode()
 		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED if m == DisplayServer.WINDOW_MODE_FULLSCREEN else DisplayServer.WINDOW_MODE_FULLSCREEN)
+	elif ev.physical_keycode == KEY_F5:
+		if _is_saveable(State.save_stage):
+			SaveManager.save_to_slot("slot_0")
+			print("Сохранено в slot_0")
 
 func _open_main_menu() -> void:
 	get_tree().change_scene_to_file("res://template/DialogicFantasyMenu/main_menu.tscn")
+
+func _hide_dialogic_layers() -> void:
+	if Dialogic.has_method("end_timeline"):
+		Dialogic.end_timeline()
+	if Dialogic.has_method("clear"):
+		Dialogic.clear()
+	_hide_dialogic_canvas_layers(get_tree().root)
+
+func _hide_dialogic_canvas_layers(node: Node) -> void:
+	for c in node.get_children():
+		if c is CanvasLayer:
+			var nm := String(c.name).to_lower()
+			if nm.contains("dialogic") or nm.contains("fantasy") or nm.contains("textbox") or nm.contains("style"):
+				c.visible = false
+		_hide_dialogic_canvas_layers(c)
 # ---------------------------------------------------------------- помощники интерфейса
 
 func _clear() -> void:
@@ -172,7 +204,7 @@ func _title() -> void:
 	v.add_child(_lbl("Between Shifts", 46, C_ACCENT))
 	v.add_child(_lbl("Одна неделя Алекса. Он только переехал в большой город: днём испытательный срок в отделе претензий, вечером — стойка бара у дома. Сил, времени и денег всегда меньше, чем людей, которых не хочется подвести.", 23, C_INK, true))
 	v.add_child(_lbl("Играть нужно только мышью. Когда что-то понадобится впервые, игра подсветит нужное место и подскажет, что делать.", 20, C_MUTED, true))
-	if State.has_save():
+	if SaveManager.has_any_slot():
 		var cont := _btn("Продолжить неделю", _continue, true, "", true, 22)
 		cont.custom_minimum_size = Vector2(0, 54)
 		v.add_child(cont)
@@ -248,17 +280,125 @@ func _jump_tuesday(where: String) -> void:
 
 
 func _continue() -> void:
-	if State.load_game():
-		_start_day(false)
+	var latest: String = SaveManager.get_latest_slot()
+	if latest != "" and SaveManager.load_from_slot(latest):
+		_resume_stage(State.save_stage)
+
+func _is_saveable(stage: String) -> bool:
+	if stage.begins_with("bar_"):
+		return true
+	return stage in ["card", "morning", "office", "close", "evening", "schedule"]
+
+func _stage_for_step(s: Dictionary) -> String:
+	match s["t"]:
+		"card": return "card"
+		"morning": return "morning"
+		"office": return "office"
+		"bar": return "bar_" + String(s["day"])
+		"close": return "close"
+		"evening": return "evening"
+		"sleep": return "sleep"
+		"schedule": return "schedule"
+		"ending": return "ending"
+		"final": return "final"
+		"story": return "story_" + String(s["file"]).get_file().get_basename()
+	return ""
+
+
+func _stage_id(stage: String) -> int:
+	## Возвращает индекс этапа в steps для продолжения. Используется в _resume_stage.
+	## card=0, morning=1, office=2, evening=3, sleep=4, close=5, schedule=6, ending=7, final=8
+	## bar_* и story_* обрабатываются в _resume_stage отдельно
+	match stage:
+		"card": return 0
+		"morning": return 1
+		"office": return 2
+		"evening": return 3
+		"sleep": return 4
+		"close": return 5
+		"schedule": return 6
+		"ending": return 7
+		"final": return 8
+	return 0
 
 
 # ---------------------------------------------------------------- дни недели
 
 func _start_day(save: bool = true) -> void:
 	if save:
-		State.save_game()
+		State.save_stage = "card"
+		State.office_entry_energy = 0
+		State.office_entry_time = 0
+		State.bar_entry_energy = 0
+		State.bar_entry_time = 0
+		SaveManager.save_to_slot("autosave")
 	steps = _day_steps(State.day())
 	_next_step()
+
+
+## Восстанавливает игру с указанной стадии. Используется при загрузке слота.
+func _resume_stage(stage: String) -> void:
+	if stage == "":
+		_title()
+		return
+	var day := State.day()
+
+	if stage == "card":
+		steps = _day_steps(day)
+		_next_step()
+		return
+
+	if stage.begins_with("bar_"):
+		var day_id := stage.substr(4)
+		if State.bar_entry_time > 0:
+			State.energy = State.bar_entry_energy
+			State.time = State.bar_entry_time
+		match day_id:
+			"monday":
+				steps = [{"t": "bar", "day": "monday"}, _st("mon_night"), {"t": "sleep"}]
+			"saturday":
+				steps = [{"t": "bar", "day": "saturday"}, {"t": "evening"},
+					{"t": "do", "f": State.pay_rent}, _st("sat_rent"), {"t": "sleep"}]
+			_:
+				steps = [{"t": "bar", "day": day_id}, {"t": "close"}, {"t": "evening"}, {"t": "sleep"}]
+		_next_step()
+		return
+
+	if stage == "office":
+		if State.office_entry_time > 0:
+			State.energy = State.office_entry_energy
+			State.time = State.office_entry_time
+		steps = _day_steps(day)
+		var office_idx := -1
+		for i in range(steps.size()):
+			if steps[i]["t"] == "office":
+				office_idx = i
+				break
+		if office_idx >= 0:
+			steps = steps.slice(office_idx)
+		else:
+			steps = [{"t": "office"}, {"t": "evening"}, {"t": "sleep"}]
+		_next_step()
+		return
+
+	if stage == "close":
+		steps = [{"t": "close"}, {"t": "evening"}, {"t": "sleep"}]
+		_next_step()
+		return
+
+	# morning, evening, schedule, ending, final — ищем шаг в _day_steps
+	steps = _day_steps(day)
+	var idx := -1
+	for i in range(steps.size()):
+		if steps[i]["t"] == stage:
+			idx = i
+			break
+	if idx >= 0:
+		steps = steps.slice(idx)
+		_next_step()
+	else:
+		steps = _day_steps(day)
+		_next_step()
 
 
 func _st(file: String, label: String = "start") -> Dictionary:
@@ -311,6 +451,9 @@ func _next_step() -> void:
 	if steps.is_empty():
 		return
 	var s: Dictionary = steps.pop_front()
+	var st := _stage_for_step(s)
+	if st != "":
+		State.save_stage = st
 	if autoplay.is_valid():
 		if s["t"] == "card":
 			print("  ~ %s: силы %d, деньги %d, Ирина %d, Ханна %d, Джулиан %d, Вера %d, умения %s" % [State.day(), State.energy, State.money,
@@ -372,6 +515,7 @@ func _story(file: String, label: String) -> void:
 	var sv := StoryView.new()
 	view = sv
 	add_child(sv)
+	sv.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	sv.finished.connect(_next_step)
 	sv.play(file, label)
 	if autoplay.is_valid():
@@ -381,10 +525,15 @@ func _story(file: String, label: String) -> void:
 func _office() -> void:
 	_clear()
 	office_start_energy = State.energy
+	## Сохраняем точку входа для resume
+	State.office_entry_energy = State.energy
+	State.office_entry_time = State.time
+	State.save_stage = "office"
 	var ov := OfficeView.new()
 	ov.embedded = true
 	view = ov
 	add_child(ov)
+	ov.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	ov.finished.connect(_office_done)
 	ov.begin(State.day())
 	if autoplay.is_valid():
@@ -421,6 +570,11 @@ func _office_done(res: Dictionary) -> void:
 
 func _bar(day_id: String) -> void:
 	_clear()
+	## Сохраняем точку входа для resume
+	State.bar_entry_energy = State.energy
+	State.bar_entry_time = State.time
+	State.save_stage = "bar_" + day_id
+	
 	var label := "shift.start"
 	if day_id == "thursday":
 		var arr: String = State.office.flags.get("thu_arrive", "silent")
@@ -438,6 +592,7 @@ func _bar(day_id: String) -> void:
 	bv.embedded = true
 	view = bv
 	add_child(bv)
+	bv.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	bv.finished.connect(_bar_done.bind(day_id))
 	bv.begin(day_id, label)
 	if autoplay.is_valid():

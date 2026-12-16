@@ -22,8 +22,13 @@
 *.uid
 *.ctex
 
-# Сторонний плагин Dialogic (версию не меняем, лезть внутрь без нужды не надо)
-addons/
+# Сторонний плагин Dialogic (скрываем всё, кроме модуля Save для чтения сигнатур)
+addons/*
+!addons/dialogic/
+addons/dialogic/*
+!addons/dialogic/Modules/
+addons/dialogic/Modules/*
+!addons/dialogic/Modules/Save/
 
 # Тяжёлые демо-ресурсы темплейта (но НЕ игнорируем скрипты/сцены/стили меню)
 template/Assets/
