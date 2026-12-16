@@ -90,7 +90,7 @@ func _unhandled_input(ev: InputEvent) -> void:
 func _process(_d: float) -> void:
 	if anim_start == 0:
 		return
-	var n := int((Time.get_ticks_msec() - anim_start) / 1000.0 * TYPE_CPS)
+	var n := int((State.now_ms() - anim_start) / 1000.0 * TYPE_CPS)
 	var done := true
 	for lab in anim_labels:
 		if not is_instance_valid(lab):
@@ -376,7 +376,7 @@ func _box() -> void:
 		anim_start = 0
 		shown_upto = n
 	elif anim_start == 0:
-		anim_start = Time.get_ticks_msec()
+		anim_start = State.now_ms()
 
 
 func _entry(st: Dictionary, i: int) -> Control:
@@ -419,14 +419,23 @@ func _coach() -> void:
 	if e.state == "choice" and not State.coach_done.has("story_choose") and shown_upto >= e.chat.size():
 		id = "story_choose"
 		text = "Здесь выбираешь ты. Нажми на вариант. Правильного ответа нет: от выбора зависит, как пойдёт неделя."
-	elif e.state == "line" and int(State.coach_done.get("story_read_n", 0)) < 2:
+	elif e.state == "line" and int(State.coach_done.get("story_read_n", 0)) < 1:
 		id = "story_read"
 		text = "Это рассказ. Прочитай и нажми левой кнопкой мыши в любом месте окна, чтобы читать дальше. Можно и пробелом."
 	if id == "":
 		return
 	var c := Coach.new()
 	add_child(c)
-	c.setup(box, text, Callable(), _coach_off, Color("#d9c6ff"), C_INK, Color("#1b1428"))
+	c.setup(box, text, _coach_ok.bind(id), _coach_off, Color("#d9c6ff"), C_INK, Color("#1b1428"))
+
+
+## Подсказка показывается один раз и ждёт «Понятно»; текст под ней в это время стоит.
+func _coach_ok(id: String) -> void:
+	if id == "story_read":
+		State.coach_done["story_read_n"] = max(1, int(State.coach_done.get("story_read_n", 0)))
+	else:
+		State.coach_done[id] = true
+	_build()
 
 
 func _coach_off() -> void:

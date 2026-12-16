@@ -9,7 +9,7 @@ const Main = preload("res://scripts/main.gd")
 ## Стили: какие смены взять, как отвечать, что делать вечером, какой финал собрать.
 const POLICIES := [
 	{"name": "жадный: все смены, переработки", "diff": "normal", "pick": "first", "shifts": 0, "fork": 4,
-		"close": true, "big": ["bar", "ot", "julian_help", "julian_coffee", "rest"], "small": ["snack", "call"],
+		"close": true, "big": ["bar", "julian_help", "julian_coffee", "ot", "rest"], "small": ["snack", "call"],
 		"plan": ["bar", "balance", "office", "pause"]},
 	{"name": "осторожный: две смены, отдых, звонки", "diff": "calm", "pick": "last", "shifts": 1, "fork": 1,
 		"close": false, "big": ["bar", "julian_help", "hanna_dinner", "rest"], "small": ["call", "walk", "snack"],
@@ -19,9 +19,45 @@ const POLICIES := [
 		"plan": ["balance", "office", "bar", "pause"],
 		"choose": {"wed_night.txt:start": 1, "mon_night.txt:call.money": 0, "sat_morning.txt:start": 1}},
 	{"name": "офисный: без бара", "diff": "hard", "pick": "first", "shifts": 4, "fork": 0,
-		"close": false, "big": ["ot", "julian_help", "julian_coffee", "rest"], "small": ["walk", "snack", "call"],
+		"close": false, "big": ["julian_help", "ot", "julian_coffee", "rest"], "small": ["walk", "snack", "call"],
 		"plan": ["office", "balance", "pause"]},
 ]
+
+## Режим баланса (аргумент «balance»): игроки как люди — часть несостыковок в офисе пропускают,
+## ответы выбирают по-разному. В конце печатается сводка: какие финалы открыты, сколько было сил и денег.
+const BALANCE := [
+	{"name": "барный: все смены, без переработок", "diff": "normal", "pick": "random", "miss": 0.35, "shifts": 0, "fork": 1,
+		"close": true, "big": ["bar", "hanna_dinner", "rest"], "small": ["snack", "call"],
+		"plan": ["bar", "balance", "office", "pause"]},
+	{"name": "офисный: без бара, переработки", "diff": "normal", "pick": "random", "miss": 0.35, "shifts": 4, "fork": 0,
+		"close": false, "big": ["ot", "julian_help", "julian_coffee", "rest"], "small": ["snack", "call", "walk"],
+		"plan": ["office", "balance", "bar", "pause"]},
+	{"name": "смешанный: вт и чт в баре, остальное офис", "diff": "normal", "pick": "random", "miss": 0.35, "shifts": 2, "fork": 0,
+		"close": false, "big": ["bar", "ot", "julian_help", "julian_coffee", "rest"], "small": ["snack", "call"],
+		"plan": ["balance", "office", "bar", "pause"]},
+	{"name": "всё подряд: все смены и переработки", "diff": "normal", "pick": "random", "miss": 0.35, "shifts": 0, "fork": 1,
+		"close": true, "big": ["bar", "ot", "julian_help", "julian_coffee", "rest"], "small": ["snack", "call"],
+		"plan": ["balance", "bar", "office", "pause"]},
+	{"name": "отдыхающий: одна смена, вечера дома", "diff": "normal", "pick": "random", "miss": 0.5, "shifts": 3, "fork": 0,
+		"close": false, "big": ["bar", "rest"], "small": ["walk", "snack", "call"],
+		"plan": ["balance", "bar", "office", "pause"]},
+	{"name": "внимательный смешанный: вт и чт, почти без ошибок", "diff": "normal", "pick": "first", "miss": 0.1, "shifts": 2, "fork": 0,
+		"close": true, "big": ["bar", "ot", "julian_help", "julian_coffee", "rest"], "small": ["snack", "call"],
+		"plan": ["balance", "office", "bar", "pause"]},
+	{"name": "осознанный баланс: вт и чт, предупреждает заранее, отдыхает", "diff": "normal", "pick": "random", "miss": 0.2, "shifts": 2, "fork": 0,
+		"close": false, "big": ["bar", "julian_help", "ot", "rest"], "small": ["snack", "call"],
+		"plan": ["balance", "office", "bar", "pause"],
+		"choose": {"wed_night.txt:start": 1, "mon_night.txt:call.money": 0, "sat_morning.txt:start": 1}},
+]
+
+var policies: Array = POLICIES
+var only := -1
+var balance := false
+var rng := RandomNumberGenerator.new()
+var skip := {}
+var m_min_energy := 999
+var m_tired := 0
+var m_opts := {}
 
 var main
 var run := 0
@@ -32,14 +68,22 @@ var stuck_guard := 0
 
 
 func _ready() -> void:
-	var args := OS.get_cmdline_user_args()
-	if args.size() > 0:
-		out = args[0]
+	for a in OS.get_cmdline_user_args():
+		if a == "balance":
+			balance = true
+			policies = BALANCE
+		elif a.begins_with("only="):
+			# только один стиль из списка баланса, номер с единицы
+			only = int(a.substr(5)) - 1
+		else:
+			out = a
+	if only >= 0:
+		policies = [policies[only]]
 	_start_run()
 
 
 func _policy() -> Dictionary:
-	return POLICIES[run]
+	return policies[run]
 
 
 func _start_run() -> void:
@@ -49,6 +93,11 @@ func _start_run() -> void:
 	add_child(main)
 	main.autoplay = _auto
 	State.coach_on = false
+	rng.seed = 1000 + run
+	skip = {}
+	m_min_energy = 999
+	m_tired = 0
+	m_opts = {}
 	print("\n=== Прогон %d: %s ===" % [run + 1, _policy()["name"]])
 	main._new_game(_policy()["diff"])
 
@@ -72,7 +121,12 @@ func _pick_index(opts: Array, ok_fn: Callable) -> int:
 			ok.append(i)
 	if ok.is_empty():
 		return -1
-	return ok[0] if _policy()["pick"] == "first" else ok[ok.size() - 1]
+	match _policy()["pick"]:
+		"first":
+			return ok[0]
+		"random":
+			return ok[rng.randi() % ok.size()]
+	return ok[ok.size() - 1]
 
 
 func _drive(kind: String, node) -> void:
@@ -86,6 +140,8 @@ func _drive(kind: String, node) -> void:
 		"bar":
 			_drive_bar(node)
 		"morning":
+			if State.energy < 45:
+				m_tired += 1
 			if State.day() == "tue":
 				await _shot("morning")
 			main._next_step()
@@ -182,10 +238,7 @@ func _drive_office(ov) -> void:
 				if idx >= opts.size() or not opts[idx]["ok"]:
 					idx = 0
 			else:
-				for k in opts.size():
-					if opts[k]["ok"]:
-						idx = k
-						break
+				idx = max(0, _pick_index(opts, func(o): return o["ok"]))
 			ov._pick(idx)
 			continue
 		# как сделал бы внимательный игрок: сначала Сводка, потом папки с ближайшим сроком
@@ -213,7 +266,7 @@ func _drive_office(ov) -> void:
 		if i > 880:
 			print("  iter ", i, " folder ", f["id"], " n=", n, " found=", f["found"], " sel=", ov.sel)
 		for ci in f["contras"].size():
-			if f["found"][ci] or n > 6:
+			if f["found"][ci] or n > 6 or _missed(f, ci):
 				continue
 			var p: Array = f["contras"][ci]["pairs"][min(n / 2, f["contras"][ci]["pairs"].size() - 1)]
 			if (String(p[0]).begins_with("J.") or String(p[1]).begins_with("J.")) and not f["journal_req"]:
@@ -231,6 +284,13 @@ func _drive_office(ov) -> void:
 		if acted:
 			continue
 		var k: String = f["correct"]
+		var missed_any := false
+		for ci in f["contras"].size():
+			if not f["found"][ci] and _missed(f, ci):
+				missed_any = true
+		# пропустил несостыковку — значит, думает, что всё в порядке
+		if missed_any and g.can_stamp(f, "approve")[0]:
+			k = "approve"
 		if not g.can_stamp(f, k)[0]:
 			k = "done" if f.get("summary", false) else "irina"
 		if i > 880:
@@ -242,7 +302,16 @@ func _drive_office(ov) -> void:
 		print("  ", ff["id"], " vis=", ff["visible"], " closed=", ff["closed"], " with=", ff["with"], " found=", ff["found"], " read=", ff["read"].keys())
 
 
+## Пропустит ли этот игрок несостыковку: решается один раз на папку и несостыковку.
+func _missed(f: Dictionary, ci: int) -> bool:
+	var key := "%s#%d#%s" % [f["id"], ci, State.day()]
+	if not skip.has(key):
+		skip[key] = rng.randf() < float(_policy().get("miss", 0.0))
+	return skip[key]
+
+
 func _drive_evening() -> void:
+	m_min_energy = min(m_min_energy, State.energy)
 	stuck_guard += 1
 	if stuck_guard > 40:
 		push_error("вечер зациклился")
@@ -278,6 +347,7 @@ func _drive_evening() -> void:
 func _drive_schedule() -> void:
 	await _shot("schedule")
 	var opts: Dictionary = State.ending_options()
+	m_opts = opts
 	for kind in _policy()["plan"]:
 		var s := {"office": true, "home": false, "eve": ["free", "free", "free", "free", "free"]}
 		match kind:
@@ -302,14 +372,25 @@ func _finish_run() -> void:
 	var r := {"name": _policy()["name"], "ending": State.ending, "money": State.money, "energy": State.energy_sunday,
 		"debt": State.debt, "bar": State.bar_done, "skills": State.skills.keys(),
 		"trust": {"Ирина": State.trust("Ирина"), "Ханна": State.trust("Ханна"), "Джулиан": State.trust("Джулиан"), "Вера": State.trust("Вера")}}
+	r["open"] = m_opts.keys().filter(func(k): return m_opts[k][0])
+	r["min_energy"] = m_min_energy
+	r["tired"] = m_tired
 	results.append(r)
 	print("финал: %s · деньги %d · силы в вс %d · долг %d · смен %d · умения %s · доверие %s" % [
 		r["ending"], r["money"], r["energy"], r["debt"], r["bar"], str(r["skills"]), str(r["trust"])])
+	if balance:
+		print("баланс: открыто %s · меньше всего сил вечером %d · усталых утр %d" % [str(r["open"]), r["min_energy"], r["tired"]])
 	run += 1
-	if run < POLICIES.size():
+	if run < policies.size():
 		_start_run()
 		return
-	var ok := results.size() == POLICIES.size()
+	if balance:
+		print("\nСВОДКА БАЛАНСА")
+		for x in results:
+			print("  %-50s финал %-8s открыто %-28s сил: мин %3d, вс %3d, усталых утр %d · деньги %4d · Ирина %d, Ханна %d, Вера %d · смен %d" % [
+				x["name"], x["ending"], ",".join(x["open"]), x["min_energy"], x["energy"], x["tired"], x["money"],
+				x["trust"]["Ирина"], x["trust"]["Ханна"], x["trust"]["Вера"], x["bar"]])
+	var ok := results.size() == policies.size()
 	for x in results:
 		if x["ending"] == "":
 			ok = false

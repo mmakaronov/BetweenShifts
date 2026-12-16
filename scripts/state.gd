@@ -21,11 +21,11 @@ const CFG := {
 	"E_REST": 10, "E_MEAL_HOME": 5, "E_MEAL_WITH": 6, "E_WALK": 4, "E_CALL_EASY": 5, "E_CALL_HARD": 10,
 	"E_SOC_COFFEE": 5, "E_SOC_HELP": 15,
 	"E_SLEEP_A": 40, "E_SLEEP_B": 30, "E_SLEEP_C": 15,
-	"M_INTRO": 20, "M_BILL_1": 45, "M_BILL_2": 60, "M_RENT": 300, "M_OFFICE_OT": 20, "M_BAR_CLOSE": 15,
+	"M_INTRO": 20, "M_BILL_1": 45, "M_BILL_2": 60, "M_RENT": 300, "M_OFFICE_OT": 35, "M_BAR_CLOSE": 15,
 	"M_MEAL_HOME": 4, "M_MEAL_WITH": 12, "M_COFFEE": 5, "M_PARENTS": 150,
-	"PROMISES_MAX": 3, "BURN_THRESHOLD": -20, "OT_PER_WEEK": 2, "OT_ENERGY_MIN": 10,
+	"PROMISES_MAX": 3, "BURN_THRESHOLD": -20, "OT_PER_WEEK": 3, "OT_ENERGY_MIN": 10,
 	"END_OFFICE_IRINA": 7, "END_BAR_HANNAH": 6, "END_BAR_SHIFTS": 2,
-	"END_BAL_IRINA": 4, "END_BAL_HANNAH": 4, "END_BAL_SKILLS": 2, "END_BAL_ENERGY": 45,
+	"END_BAL_IRINA": 3, "END_BAL_HANNAH": 3, "END_BAL_SKILLS": 2, "END_BAL_ENERGY": 45,
 	"SWAP_HANNAH_MIN": 3,
 }
 ## Уровни сложности меняют только траты сил, запас бара и подсказки (раздел 11).
@@ -77,11 +77,24 @@ var bar_entry_energy := 0
 var bar_entry_time := 0
 ## Для тестового входа из меню через Dialogic
 var test_jump := ""
+## Контрольная точка: состояние на начало текущего этапа (утро, офис, смена, вечер…).
+## В слот пишется именно она, а не состояние посреди офиса или сцены, — иначе после загрузки
+## день переигрывается, а доверие и флаги за его первую половину остаются и начисляются второй раз.
+var checkpoint_data := {}
 ## Подсказки для новичка — общие для всех экранов: показанная однажды не повторяется.
 var coach_on := true
 var coach_done := {}
 ## Фон текущей сцены (@фон) — читает экран сцены.
 var scene_bg := ""
+
+
+## Часы для всего, что идёт в реальном времени (пузыри коллег, печать текста).
+## Пока открыта подсказка, они стоят: подсказка прибавляет своё время к paused_ms.
+var paused_ms := 0
+
+
+func now_ms() -> int:
+	return Time.get_ticks_msec() - paused_ms
 
 
 func _ready() -> void:
@@ -122,6 +135,7 @@ func new_game(diff: String) -> void:
 	bar_entry_energy = 0
 	bar_entry_time = 0
 	test_jump = ""
+	checkpoint_data = {}
 	_new_day_counters()
 
 
@@ -455,11 +469,19 @@ func pay_rent() -> void:
 		add_money(-money, "Аренда (не хватило %d)" % debt)
 
 
+## Есть ли у Алекса предложение Ирины (письмо в воскресенье и финал «Офис»).
+func office_offer() -> bool:
+	return flags.has("office_eve_2") or flags.has("irina_offer") \
+		or (flags.has("office_eve_1") and trust("Ирина") >= CFG["END_OFFICE_IRINA"])
+
+
 ## Какие варианты расписания открыты и почему закрыты остальные. Возвращает {id: [ok, причина]}.
 func ending_options() -> Dictionary:
 	var out := {}
-	out["office"] = [trust("Ирина") >= CFG["END_OFFICE_IRINA"] or flags.has("irina_offer"),
-		"Её предложения у меня нет."]
+	# офис открывают вечера с Ириной: два из трёх, или один при очень высоком доверии за дневную работу.
+	# Одной дневной работы мало — днём в офисе все, выбор делается вечером.
+	out["office"] = [office_offer(),
+		"Мы с Ириной так и не договорили." if flags.has("office_eve_1") else "Её предложения у меня нет."]
 	out["bar"] = [(trust("Ханна") >= CFG["END_BAR_HANNAH"] or flags.has("hanna_offer")) and bar_done >= CFG["END_BAR_SHIFTS"],
 		"Ханна не звала меня насовсем." if bar_done >= CFG["END_BAR_SHIFTS"] else "Я почти не стоял за стойкой."]
 	var bal_ok: bool = trust("Ирина") >= CFG["END_BAL_IRINA"] and trust("Ханна") >= CFG["END_BAL_HANNAH"] \
@@ -492,6 +514,8 @@ func get_save_data() -> Dictionary:
 		"office_entry_energy": office_entry_energy, "office_entry_time": office_entry_time,
 		"bar_entry_energy": bar_entry_energy, "bar_entry_time": bar_entry_time,
 		"energy_sunday": energy_sunday,
+		"meals_today": meals_today, "ot_today": ot_today, "big_done": big_done, "small_done": small_done,
+		"coach_on": coach_on, "coach_done": coach_done,
 		"office": {"trust": office.trust, "promises": office.promises, "flags": office.flags, "prep": office.prep,
 			"signals_done": office.signals_done, "stats": office.stats, "outcome": office.outcome},
 	}
@@ -502,11 +526,16 @@ func load_save_data(data: Dictionary) -> void:
 	## Сначала новая игра
 	new_game(data.get("difficulty", "normal"))
 	## Потом восстанавливаем поля
-	for k in ["day_i", "time", "energy", "money", "debt", "bar_done", "ot_week", "promise_seq", "energy_sunday"]:
+	for k in ["day_i", "time", "energy", "money", "debt", "bar_done", "ot_week", "promise_seq", "energy_sunday", "meals_today"]:
 		set(k, int(data.get(k, get(k))))
 	for k in ["flags", "skills", "shifts", "meal_with", "diary", "money_log", "lies", "plan"]:
 		set(k, data.get(k, get(k)))
 	walked = data.get("walked", false)
+	ot_today = data.get("ot_today", false)
+	big_done = data.get("big_done", "")
+	small_done = data.get("small_done", "")
+	coach_on = data.get("coach_on", true)
+	coach_done = data.get("coach_done", {})
 	burned = data.get("burned", false)
 	overslept = data.get("overslept", false)
 	ending = data.get("ending", ending)
@@ -525,6 +554,11 @@ func load_save_data(data: Dictionary) -> void:
 	office.signals_done = o.get("signals_done", {})
 	office.stats = o.get("stats", {})
 	office.outcome = o.get("outcome", {})
+
+
+## Запомнить текущее состояние как начало этапа. Вызывается main.gd на входе в этап.
+func checkpoint() -> void:
+	checkpoint_data = get_save_data().duplicate(true)
 
 
 func save_game() -> void:

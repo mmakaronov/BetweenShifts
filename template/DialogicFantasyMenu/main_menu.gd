@@ -56,7 +56,10 @@ func _leave_to_week(where: String) -> void:
 	get_tree().change_scene_to_file("res://scenes/main.tscn")
 
 func _on_dialogic_signal_event(arg: Variant) -> void:
-	if arg == "TEST_OFFICE":
+	if arg == "NEW_WEEK":
+		# обычная игра: экран недели с выбором сложности, дальше понедельник
+		_leave_to_week("")
+	elif arg == "TEST_OFFICE":
 		_leave_to_week("office")
 	elif arg == "TEST_BAR":
 		_leave_to_week("bar")

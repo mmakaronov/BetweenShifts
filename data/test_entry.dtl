@@ -4,10 +4,13 @@
 label beginning
 Выберите, куда хотите попасть:
 
-- В офис
+- Новая неделя с понедельника
+	[signal arg="NEW_WEEK"]
+
+- Вторник · офис (тест)
 	[signal arg="TEST_OFFICE"]
 
-- В бар
+- Вторник · бар (тест)
 	[signal arg="TEST_BAR"]
 
 # End

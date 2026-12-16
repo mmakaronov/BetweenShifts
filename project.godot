@@ -28,23 +28,8 @@ SaveManager="*res://scripts/save_manager.gd"
 
 [dialogic]
 
-directories/dch_directory={
-"Alfonso": "res://template/TestStuff/Alfonso.dch",
-"Astrid": "res://template/TestStuff/Assets/Characters/Astrid/Astrid.dch",
-"Joska": "res://template/TestStuff/Assets/Characters/Joska/Joska.dch",
-"Lilly": "res://template/TestStuff/Assets/Characters/Lilly/Lilly.dch",
-"Lucas": "res://template/TestStuff/Assets/Characters/Lucas/Lucas.dch",
-"Simone": "res://template/TestStuff/Simone.dch",
-"Алекс": "res://template/TestStuff/Assets/Characters/Between_Shifts/Алекс.dch",
-"Мама": "res://template/TestStuff/Assets/Characters/Between_Shifts/Мама.dch",
-"Марк": "res://template/TestStuff/Assets/Characters/Between_Shifts/Марк.dch",
-"Ханна": "res://template/TestStuff/Assets/Characters/Between_Shifts/Ханна.dch"
-}
-directories/dtl_directory={
-"TestTimeline": "res://template/TestStuff/TestTimeline.dtl",
-"bar_scene": "res://template/TestStuff/BetweenShifts/bar_scene.dtl",
-"test_entry": "res://data/test_entry.dtl"
-}
+directories/dch_directory={}
+directories/dtl_directory={}
 text/letter_speed=0.01
 text/initial_text_reveal_skippable=true
 text/text_reveal_skip_delay=0.1

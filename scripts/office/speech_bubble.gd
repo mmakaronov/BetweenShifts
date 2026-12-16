@@ -84,7 +84,7 @@ func _process(_d: float) -> void:
 func _update() -> void:
 	if ended:
 		return
-	var e := (Time.get_ticks_msec() - start_ms) / 1000.0
+	var e := (State.now_ms() - start_ms) / 1000.0
 	var total := duration(text)
 	pivot_offset = Vector2(0, size.y * 0.5)
 	var s: float = clamp(e / POP, 0.0, 1.0)

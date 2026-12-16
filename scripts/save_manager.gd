@@ -10,15 +10,20 @@ func _ready() -> void:
 func _state_path(slot_name: String) -> String:
 	return STATE_DIR.path_join(slot_name + "_state.json")
 
+## Пишет в слот контрольную точку — состояние на начало текущего этапа (State.checkpoint_data).
+## Поэтому сохранять можно в любой момент: загрузка вернёт к началу этапа без двойных начислений.
 func save_to_slot(slot_name: String) -> Error:
+	var data: Dictionary = State.checkpoint_data
+	if data.is_empty():
+		return ERR_UNAVAILABLE
 	var info := {
 		"name": slot_name.capitalize(),
 		"date": Time.get_datetime_dict_from_system(),
-		"day": State.day(),
-		"time": State.time,
-		"energy": State.energy,
-		"money": State.money,
-		"stage": State.save_stage
+		"day": State.DAYS[int(data.get("day_i", 0))],
+		"time": data.get("time", 0),
+		"energy": data.get("energy", 0),
+		"money": data.get("money", 0),
+		"stage": data.get("save_stage", "")
 	}
 	var err := Dialogic.Save.save(slot_name, false, Dialogic.Save.ThumbnailMode.TAKE_AND_STORE, info)
 	if err != OK:
@@ -27,7 +32,7 @@ func save_to_slot(slot_name: String) -> Error:
 	var file := FileAccess.open(path, FileAccess.WRITE)
 	if file == null:
 		return FileAccess.get_open_error()
-	file.store_string(JSON.stringify(State.get_save_data()))
+	file.store_string(JSON.stringify(data))
 	file.close()
 	return OK
 
