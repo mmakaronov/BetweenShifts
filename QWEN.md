@@ -1,72 +1,88 @@
 # QWEN.md — Between Shifts
 
 ## 1. Проект
-2D-игра на Godot 4.7.2, GDScript 2.0. Одна неделя Алекса: днём офис «Сверка», вечером бар и сюжетные сцены.
-Два слоя интерфейса:
-- собственные Godot-сцены/скрипты (офис, бар, `main.gd`, `state.gd`, `story_view.gd`);
-- Dialogic 2.0-Alpha-20 для меню, диалогов и лога (стиль и часть данных пока в `template/`).
+2D-игра на Godot 4.7.2 (GDScript 2.0). Одна неделя Алекса: днём офис «Сверка», вечером бар и сюжетные сцены.
+Два слоя:
+- собственные Godot-сцены/скрипты менеджера (офис, бар, сцены недели, `State`, `main.gd`);
+- Dialogic 2.0-Alpha-20 для главного меню, стиля и части UI (`template/`), а также как владелец слотов сохранений.
 
 ## 2. Структура (важно)
-- `scripts/state.gd` — autoload `State`, единственный источник правды.
-- `scripts/main.gd` — цикл недели (утро → офис → бар → вечер → сон → финал).
-- `scripts/story_engine.gd`, `scripts/story_view.gd` — собственный движок текстовых сцен.
-- `scripts/office/` — «Сверка» и мини-задачи.
-- `scripts/bar/` — логика бара (`bar_data.gd`, `bar_view.gd`) и сценарии `data/dialogue/bar/*.txt`.
-- `data/story/*.txt` — тексты сюжетных сцен.
-- `scenes/main.tscn` — главная сцена игры.
-- `tests/` — проверки и визуализатор арта:
-  - `tests/art_check.gd`, `art_check.tscn` — листает экраны, содержит `SCREENS` и `SIZES` (список нужных файлов и их размеров для художника);
-  - `tests/lint_story.gd`, `week_test.gd`, `load_all.gd`, `shot_game.gd`.
-  **Не удалять и не игнорировать `tests/*.gd` и `*.tscn`**: это справочник по ассетам и валидация.
-- `art/` — арт. В `art/placeholders/` стоит `.gdignore` — это нормально.
-- `ui/art.gd` — загрузка арта, `ui/coach.gd`, `ui/fonts.gd`.
-- `template/` — read-only донор из Dialogic Fantasy Template:
-  - `template/DialogicFantasyMenu/` — меню;
-  - `template/DialogicFantasyStyle/` — стиль Dialogic;
-  - `template/TestStuff/` — персонажи `.dch`, `test_glossary.tres`, `bar_scene.dtl` (на них ещё ссылается `project.godot`).
-  Не удалять `template/` и не переименовывать его папки без явной задачи.
+- `scripts/state.gd` — autoload `State`, единственный источник правды (`get_save_data()`/`load_save_data()`, `save_stage`, `test_jump`, `office_entry_*`, `bar_entry_*`, `office`).
+- `scripts/save_manager.gd` — autoload `SaveManager`: мост `State` ↔ `Dialogic.Save`, JSON `user://saves/<slot>_state.json`.
+- `scripts/main.gd` — цикл недели, титул, утро/вечер/сон/финал, `_resume_stage`, масштабирование 1600×900 под viewport.
+- `scripts/story_engine.gd`, `scripts/story_view.gd` — движок и экран текстовых сцен.
+- `scripts/office/` — «Сверка» (`game.gd`, `data.gd`, `office_view.gd`, мини-задачи).
+- `scripts/bar/` — бар (`bar_data.gd`, `bar_view.gd`, `dialogue/*.txt`, пузыри).
+- `data/story/*.txt` — сцены недели.
+- `data/test_entry.dtl` — тестовый Dialogic-таймлайн выбора «Офис»/«Бар» из главного меню.
+- `scenes/main.tscn` — сцена недели.
+- `ui/` — `art.gd`, `coach.gd`, `fonts.gd`, `save_panel.gd` (панель сохранений по Esc/кнопке).
+- `art/` — `office/`, `backgrounds/`, `placeholders/` (`.gdignore` — не удалять).
+- `template/` — Dialogic Fantasy Template (`DialogicFantasyMenu/`, `DialogicFantasyStyle/`, `TestStuff/`, `Assets/`). Read-only донор.
 - `addons/dialogic/` — плагин. Версию не менять.
-- `Godot*.exe` лежит вне проекта (уровнем выше); `Играть.bat` и `Проверить арт.bat` ищут его сами.
+- `tests/` — `art_check.gd/.tscn`, `lint_story.gd`, `week_test.gd`, `load_all.gd`, `shot_game.gd`. Не игнорировать и не удалять.
+- `tools/`, `Играть.bat`, `Проверить арт.bat`. `Godot*.exe` лежит вне проекта (уровнем выше).
 
-## 3. Архитектурные правила
-1. `State` — единственный источник правды (энергия, деньги, день, время, доверие, обещания, флаги, навыки, смены, `office`). Не дублировать эти данные в сценах и Dialogic.
-2. Dialogic — только меню/диалоги/лог. Цикл дня, «Сверка», бар и мини-задачи — собственные сцены Godot.
-3. Две системы сохранений сосуществуют:
-   - `State.save_game()` → `user://week.json` (сохранение недели, вызывается в начале дня);
-   - слоты Dialogic для его таймлайнов.
-   Не смешивать их без явной задачи. При связке меню:
-   `Start New` → `get_tree().change_scene_to_file("res://scenes/main.tscn")`;
-   `Load` → `State.load_game()` и переход в `main.tscn`;
-   `Save`/`History` — либо скрыть, либо явно привязать к `State`.
-4. Свой текстовый движок (`story_engine.gd`, `scripts/bar/`) не переписывать без запроса. Перенос в Dialogic — отдельная задача.
-5. В `main.gd`, `story_view.gd`, `office_view.gd`, `bar_view.gd` зашиты `W=1600`, `H=900` и абсолютные координаты. В `project.godot` сейчас 1920×1080 с `aspect="expand"`. Не менять разрешение и координаты без явной задачи.
-6. Пути должны быть актуальными:
-   - `res://scripts/office/...`, `res://scripts/bar/...`, `res://data/story/...`, `res://scripts/story_engine.gd`, `res://scripts/story_view.gd`, `res://ui/...`.
-   Не возвращать старые `res://office/...`, `res://bar/...`, `res://story/...`.
+## 3. Критичные правила по autoload-ам и проверке парсинга
+1. **`State`, `SaveManager`, `Dialogic` — autoload-синглтоны.** Вызывать напрямую: `State.day()`, `SaveManager.save_to_slot("slot_0")`, `Dialogic.Save.load(slot)`.
+2. **НЕЛЬЗЯ:**
+   - писать `class_name SaveManager` / `class_name State` в их скриптах;
+   - объявлять `const SaveManager = preload(...)`, `const State = preload(...)`;
+   - использовать `var SaveManager: Node = get_node("/root/SaveManager")` (ломает типизацию/вызовы методов);
+   - менять имена их методов для «обхода конфликтов».
+3. **ЗАПРЕЩЕНО проверять парсинг через `--headless --check-only --script ...`**. В этом режиме autoload-ы не регистрируются — Godot выдаёт ложные `Identifier not found: State` / `SaveManager`.
+   Проверка только:
+   - открыть проект в редакторе Godot (панель «Отладчик»);
+   - или запустить сцену-тест с загрузкой проекта: `godot --headless --path . res://tests/load_all.tscn` (и аналогичные `tests/*.tscn`).
 
-## 4. Арт и работа с ассетами
-- Требуемые имена и размеры смотреть в `tests/art_check.gd` (`SCREENS`, `SIZES`).
-- Быстрая проверка: `Проверить арт.bat` или `tests/art_check.tscn`.
-- Статусы в `art_check`: «готово», «заглушка», «размер не тот».
-- При вставке нового арта класть файл в `art/...` с нужным расширением/именем; если картинка не обновилась — нажать «Обновить картинки» (вызывает `Art.clear_cache()`).
-- `art/placeholders/.gdignore` не удалять без запроса; если нужен доступ к заглушке — копировать в `art/characters` / `art/backgrounds`.
-- Не ссылаться из рабочего кода на `template/Assets/...`: для своих сцен копировать нужный файл в `art/`.
+## 4. Вход в игру, Dialogic и CanvasLayer
+1. `run/main_scene` = `res://template/DialogicFantasyMenu/main_menu.tscn`.
+2. `Start New` в меню → `Dialogic.start("test_entry")` (варианты «Офис»/«Бар») → сигнал `TEST_OFFICE` / `TEST_BAR`:
+   - `Dialogic.end_timeline()` (если есть) + `Dialogic.clear()`;
+   - скрыть CanvasLayer-слои Dialogic (`visible = false`), иначе нижняя панель `History Skip...` и полноэкранный перехватчик мыши блокируют клики в баре/офисе;
+   - `State.test_jump = "office"/"bar"`;
+   - `get_tree().change_scene_to_file("res://scenes/main.tscn")`.
+3. В `scripts/main.gd._ready()`:
+   - сразу скрыть слои Dialogic (`_hide_dialogic_layers()`);
+   - если `State.test_jump != ""` — забрать значение, обнулить, вызвать `_jump_tuesday(where)` и `return`;
+   - иначе — `_resume_stage(State.save_stage)` при наличии слота, либо `_title()`.
+4. При возврате в `main_menu.tscn` слои Dialogic снова сделать видимыми перед `Dialogic.start(...)`.
+5. В `main_menu.gd` в `_on_button_pressed` звук кнопки играть только если узел ещё в дереве (`is_inside_tree()`), иначе предупреждение `Playback can only happen when a node is inside the scene tree`.
 
-## 5. GDScript / Godot
-- Строго Godot 4.x GDScript 2.0: `@export`, `@onready`, `signal`, `await`, `Callable`, типизация где возможно.
-- Не использовать `yield`, не переименовывать узлы в `.tscn`/`.tres` без запроса.
-- Не выполнять массовые git-операции (`git add .`, `reset --hard`, `clean -fd`) без запроса.
-- Не менять `project.godot`, `addons/`, `template/`, `.godot/` без явного запроса.
+## 5. Сохранения (вариант A — чекпоинт)
+1. **Владелец слотов — `Dialogic.Save`.** `SaveManager` дописывает рядом JSON `State`.
+   - `save_to_slot(slot)`: `Dialogic.Save.save(slot, false, ThumbnailMode.TAKE_AND_STORE, slot_info)` + запись `State.get_save_data()`.
+   - `load_from_slot(slot)`: `Dialogic.Save.load(slot)` + чтение JSON в `State.load_save_data()`.
+   - Методы: `save_to_slot`, `load_from_slot`, `has_slot`, `delete_slot`, `has_any_slot`, `get_latest_slot`.
+2. **Режим сохранения:** только на стадиях `card`, `morning`, `office`, `bar_<day>`, `close`, `evening`, `schedule`. Не сохранять в `story_*`, `sleep`, `ending`, `final`.
+3. **Чекпоинт офиса/бара:** при загрузке `office` / `bar_<day>` откатывать `State.energy`/`State.time` к `office_entry_*` / `bar_entry_*`, затем собирать `steps` и запускать `_next_step()`. Не вызывать экраны напрямую в обход `steps`.
+4. **Автосейв:** в `_start_day()` ставить `State.save_stage = "card"`, сбрасывать `*_entry_*`, сохранять в `"autosave"`.
+5. **Ручное сохранение:** F5 → `SaveManager.save_to_slot("slot_0")`.
+6. **`ui/save_panel.gd`** (Esc/кнопка поверх `main.gd`): не удалять `save_panel` в `_clear()`. Esc сначала закрывает внутренние оверлеи бара/офиса (`overlay`, `sel`), затем панель/меню.
+7. Старый `user://week.json` (`State.save_game`/`load_game`) можно оставлять как fallback, но новые пути вести через `SaveManager`.
 
-## 6. Известные предупреждения/долги (не чинить самовольно)
-- Жёлтые warnings (`mini`, `diff`, `hm`, `size`, `wrap`) — не ошибки.
-- Две системы сохранений.
-- `template/TestStuff/*.dch` и `test_glossary.tres` используются Dialogic; `template/` пока нельзя удалять.
-- В корне нет `Godot*.exe` — так задумано.
+## 6. Разрешение и масштаб
+- В `project.godot` холст `1920×1080`, `canvas_items`, `expand` — под меню темплейта.
+- `main.gd`, `story_view.gd`, `office_view.gd`, `bar_view.gd` верстались под `1600×900`.
+- **Не менять внутренние координаты этих view-скриптов.** Масштабирование делается в `main.gd`: корневой размер `Vector2(W, H)` и `scale = viewport / (W, H)`, а дочерние view получают `PRESET_FULL_RECT`.
+- Не менять `project.godot` без явной задачи.
 
-## 7. Порядок работы с задачей
-1. Прочитать только нужные файлы.
+## 7. Что нельзя трогать без явного запроса
+- `scripts/office/office_view.gd`, `scripts/bar/bar_view.gd`, `scripts/story_view.gd` — их текстовые окна/логика менеджера остаются.
+- `scripts/state.gd` (кроме согласованных полей сохранения), `scripts/office/game.gd`, `scripts/bar/bar_data.gd`.
+- `project.godot`, `addons/`, `template/` (кроме `template/DialogicFantasyMenu/` при задачах по меню), `.godot/`, `art/placeholders/.gdignore`.
+- Формат сценариев `data/story/*.txt` и `scripts/bar/dialogue/*.txt` — не переписывать на Dialogic без отдельного решения.
+- Не ссылаться из кода на `template/Assets/...` (копировать нужное в `art/`).
+
+## 8. GDScript 2.0 — грабли, на которых уже спотыкались
+- Не объявлять одну переменную дважды в одной функции/блоке (`day`, `idx`).
+- Не использовать `:=` для значений, где справа `Variant` (`JSON.parse_string`, `Dictionary.get`, `get_node().prop`): писать явный тип или `=`.
+- `as Dictionary` не спасает от Variant-вывода — лучше обычное присваивание с проверкой `typeof(...) == TYPE_DICTIONARY`.
+- Жёлтые warnings (`SHADOWED_VARIABLE_BASE_CLASS`, `STATIC_CALLED_ON_INSTANCE`, `CONFUSABLE_LOCAL_DECLARATION`) — не ошибки; исправлять только по запросу.
+
+## 9. Порядок работы с задачей
+1. Прочитать только нужные файлы (не индексировать `.godot/`, `addons/`, `art/`, `template/Assets/`).
 2. Сформулировать план (2–5 пунктов) и список изменяемых файлов.
-3. Если задача затрагивает `State`, `main.gd`, сохранения, разрешение, `template/` или `tests/art_check.gd` — дождаться подтверждения.
-4. Вносить минимальные изменения, не рефакторить «заодно».
-5. В конце указать, как проверить в Godot (F5, F6 по сцене, `Проверить арт.bat`, ожидаемый результат).
+3. Если задача затрагивает `State`, `main.gd`, `SaveManager`, вход/меню, разрешение, `template/` или `tests/art_check.gd` — дождаться подтверждения.
+4. Вносить минимальные изменения, не рефакторить «заодно», не запускать CLI-проверки парсинга.
+5. В конце указать, как проверить в редакторе Godot: F5 / F6 по сцене, `Проверить арт.bat`, ожидаемый результат. Вывести `git diff --stat`.

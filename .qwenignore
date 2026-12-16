@@ -1,7 +1,10 @@
+# Git — сотни объектов, агенту не нужны
+.git/
+
 # Кэш и внутренности редактора Godot
 .godot/
 
-# Бинарные ассеты (Qwen читает код и тексты, а не пиксели/звук)
+# Бинарные ассеты
 *.png
 *.jpg
 *.jpeg
@@ -22,7 +25,7 @@
 *.uid
 *.ctex
 
-# Сторонний плагин Dialogic (скрываем всё, кроме модуля Save для чтения сигнатур)
+# Сторонний плагин Dialogic (открыт только модуль Save для сигнатур)
 addons/*
 !addons/dialogic/
 addons/dialogic/*
@@ -30,12 +33,22 @@ addons/dialogic/*
 addons/dialogic/Modules/*
 !addons/dialogic/Modules/Save/
 
-# Тяжёлые демо-ресурсы темплейта (но НЕ игнорируем скрипты/сцены/стили меню)
+# Тяжёлые демо-ресурсы темплейта
 template/Assets/
 template/Templates/
 template/TestStuff/Assets/
 
-# Возможные локальные артефакты/логи/скриншоты
+# Локальные артефакты
 screenshots/
 tests/screenshots/
 *.log
+*.tmp
+*.bak
+
+# IDE/системный мусор
+.vscode/
+.idea/
+*.swp
+*.swo
+.DS_Store
+Thumbs.db

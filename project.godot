@@ -43,6 +43,7 @@ directories/dch_directory={
 directories/dtl_directory={
 "TestTimeline": "res://template/TestStuff/TestTimeline.dtl",
 "bar_scene": "res://template/TestStuff/BetweenShifts/bar_scene.dtl",
+"prologue_train": "res://data/prologue_train.dtl",
 "test_entry": "res://data/test_entry.dtl"
 }
 text/letter_speed=0.01
