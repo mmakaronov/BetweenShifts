@@ -11,6 +11,8 @@ const CHARS := {
 	"Ирина": "irina", "Джулиан": "julian", "Вера": "vera", "Ханна": "hanna", "Миса": "misa",
 	"Лев": "lev", "Дима": "dima", "Нина": "nina", "Тамара": "tamara", "Аня": "anya", "Лёля": "lyolya",
 	"Эмиль": "emil", "Соня": "sonya", "Марк": "mark", "Галина Олеговна": "galina", "Алекс": "alex",
+	## Алекс вне офиса: бар и выходные (story_view выбирает сам).
+	"Алекс·дом": "alex_casual",
 }
 
 static var preview := false

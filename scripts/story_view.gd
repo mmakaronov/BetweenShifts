@@ -346,7 +346,8 @@ func _cast(place: String, cur: Dictionary) -> void:
 		if st["t"] == "say" and st["who"] != "Алекс" and Art.CHARS.has(st["who"]) and Art.character(st["who"]) != null:
 			stage_who = st["who"]
 	var alex_talks: bool = (cur.get("t", "") == "say" and cur.get("who", "") == "Алекс") or e.state == "choice"
-	var show_alex: bool = alex_talks and Art.character("Алекс") != null
+	var alex := _alex_look(place)
+	var show_alex: bool = alex_talks and Art.character(alex) != null
 	if stage_who == "" and not show_alex:
 		return
 	var other_talks: bool = cur.get("who", "") == stage_who
@@ -357,7 +358,7 @@ func _cast(place: String, cur: Dictionary) -> void:
 	var who := stage_who
 	p.draw.connect(func():
 		if show_alex:
-			Art.draw_character(p, "Алекс", 430, 1230, 1150, Color.WHITE if alex_talks and not other_talks else dim)
+			Art.draw_character(p, alex, 430, 1230, 1150, Color.WHITE if alex_talks and not other_talks else dim)
 		if who != "":
 			Art.draw_character(p, who, 1120 if show_alex else W / 2.0, 1230, 1150, Color.WHITE if (other_talks or not show_alex) else dim))
 	add_child(p)
@@ -399,6 +400,15 @@ func _phone_feed(n: int) -> void:
 		t.custom_minimum_size = Vector2(min(w, 470.0), 0)
 		col.add_child(t)
 		v.add_child(p)
+
+
+## Одежда Алекса: в будни в офисе и в кафе после работы — офисная; в баре (он живёт этажом выше
+## и успевает переодеться) и в выходные — своя.
+func _alex_look(place: String) -> String:
+	var casual: bool = place in ["бар", "бар_пустой"] or State.day() in ["sat", "sun"]
+	if casual and Art.character("Алекс·дом") != null:
+		return "Алекс·дом"
+	return "Алекс"
 
 
 func _draw_place(c: Control, place: String) -> void:
