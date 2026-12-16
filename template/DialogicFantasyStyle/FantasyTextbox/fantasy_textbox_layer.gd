@@ -6,6 +6,8 @@ extends DialogicLayoutLayer
 var overlay_ui: Control = null
 
 func _ready() -> void:
+	if Engine.is_editor_hint():
+		return
 	Dialogic.Inputs.auto_skip.toggled.connect(_on_auto_skip_toggled)
 	Dialogic.Inputs.auto_advance.toggled.connect(_on_auto_advance_toggled)
 	if get_tree().root.has_node("Menus"):

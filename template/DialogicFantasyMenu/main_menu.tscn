@@ -10,20 +10,25 @@
 [ext_resource type="Script" uid="uid://1anqv51svrm0" path="res://template/Assets/Helpers/MouseParalaxEffect.gd" id="4_gqxse"]
 [ext_resource type="Texture2D" uid="uid://drbr4hb27cim3" path="res://template/Assets/BookButtons/book_button_1_collapsed.png" id="4_pakop"]
 [ext_resource type="Texture2D" uid="uid://r1sgs6ig0jqs" path="res://template/Assets/BetweenShifts/main_menu_title.png" id="4_rvu6j"]
-[ext_resource type="Texture2D" uid="uid://bkbkdi7df1leh" path="res://template/Assets/Buttons/main_button.png" id="5_0cbie"]
+[ext_resource type="Texture2D" uid="uid://cxr0gaqo24ud0" path="res://assets/art/animations/run/run_1.png" id="4_ua3p1"]
 [ext_resource type="Texture2D" uid="uid://bial6y2j6fkmj" path="res://template/Assets/BookButtons/book_button_1_expanded.png" id="5_eoxca"]
+[ext_resource type="Texture2D" uid="uid://c2ahpykcxdjqs" path="res://assets/art/animations/run/run_2.png" id="5_h5xtt"]
 [ext_resource type="Texture2D" uid="uid://65evtiwt6h88" path="res://template/Assets/BetweenShifts/main_menu_foreground.png" id="5_n7nn6"]
 [ext_resource type="Texture2D" uid="uid://bi1fa7lcvym7m" path="res://template/Assets/BookButtons/book_button_2_collapsed.png" id="6_5imdr"]
 [ext_resource type="Script" uid="uid://c4nh4jq7wwekr" path="res://template/DialogicFantasyMenu/OverlayTabs/overlay_tab_button.gd" id="6_rv1r2"]
+[ext_resource type="Texture2D" uid="uid://cqvws1qnkbpc8" path="res://assets/art/animations/run/run_3.png" id="6_u3rce"]
 [ext_resource type="Texture2D" uid="uid://ct53bola5k4r4" path="res://template/Assets/BetweenShifts/main_menu_foreground_right.png" id="7_jxsm2"]
 [ext_resource type="Texture2D" uid="uid://gnyjub2wpqu8" path="res://template/Assets/BookButtons/book_button_2_expanded.png" id="7_oi13f"]
 [ext_resource type="Texture2D" uid="uid://dgk4id6uvrk8s" path="res://template/Assets/ui_dot.png" id="7_plupt"]
+[ext_resource type="Texture2D" uid="uid://6dvaffjjxhtj" path="res://assets/art/animations/run/run_4.png" id="7_q5un1"]
 [ext_resource type="Texture2D" uid="uid://bdr5agvwr75x3" path="res://template/Assets/Buttons/choice_idle_background.png" id="8_0jvon"]
 [ext_resource type="Texture2D" uid="uid://diuwhfpqqf442" path="res://template/Assets/Buttons/button_idle.png" id="8_2vbsh"]
 [ext_resource type="AudioStream" uid="uid://bl4nkjy5t87ro" path="res://template/Assets/Sounds/click1.ogg" id="8_nt4qj"]
+[ext_resource type="Texture2D" uid="uid://bg8eohxr2gvmd" path="res://assets/art/animations/run/run_5.png" id="8_w1evv"]
 [ext_resource type="Texture2D" uid="uid://dmb386gmdbdrt" path="res://template/Assets/BookButtons/book_button_3_collapsed.png" id="8_yqfpt"]
 [ext_resource type="Texture2D" uid="uid://bfo7m8bl71awp" path="res://template/Assets/Buttons/checkbox_on.png" id="9_1me2p"]
 [ext_resource type="Texture2D" uid="uid://mmj3x8k2sbfi" path="res://template/Assets/Buttons/choice_hover_background.png" id="9_71tff"]
+[ext_resource type="Texture2D" uid="uid://bcj6slei7yuns" path="res://assets/art/animations/run/run_6.png" id="9_j3x1w"]
 [ext_resource type="Texture2D" uid="uid://da0nnohcj18yq" path="res://template/Assets/Buttons/button_hover.png" id="9_jewxh"]
 [ext_resource type="AudioStream" uid="uid://ba2givwno3rh2" path="res://template/Assets/Sounds/switch15.ogg" id="9_jyhuo"]
 [ext_resource type="Texture2D" uid="uid://7o0mm6tn8wm1" path="res://template/Assets/BookButtons/book_button_3_expanded.png" id="9_yxrj1"]
@@ -38,6 +43,8 @@
 [ext_resource type="Texture2D" uid="uid://d1fjomf458k3w" path="res://template/Assets/BookButtons/book_button_6_collapsed.png" id="14_lxqi0"]
 [ext_resource type="Texture2D" uid="uid://dqgi07423jro3" path="res://template/Assets/BookButtons/book_button_6_expanded.png" id="15_32qlk"]
 [ext_resource type="Texture2D" uid="uid://dfmlbh1tj8lnf" path="res://template/Assets/slot_number_button_hover.png" id="15_dxqja"]
+[ext_resource type="FontFile" uid="uid://dnu8gufujtxjm" path="res://ui/fonts/Nunito.ttf" id="15_h5xtt"]
+[ext_resource type="Texture2D" uid="uid://bu6sfbgjyxd87" path="res://ui/buttons/menu_button.png" id="16_u3rce"]
 [ext_resource type="Texture2D" uid="uid://dhpm3f3p8kyjm" path="res://template/Assets/BookButtons/book_button_7_collapsed.png" id="16_usbt3"]
 [ext_resource type="Texture2D" uid="uid://do4c2howritu4" path="res://template/Assets/BookButtons/book_button_7_expanded.png" id="17_2mqio"]
 [ext_resource type="Texture2D" uid="uid://bpjyh18qrm4ce" path="res://template/Assets/BookButtons/book_button_8_collapsed.png" id="18_p0vj5"]
@@ -57,7 +64,33 @@
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_rvu6j"]
 shader = ExtResource("2_jxsm2")
-shader_parameter/speed = 0.02
+shader_parameter/speed = 0.03
+
+[sub_resource type="SpriteFrames" id="SpriteFrames_mb68y"]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("4_ua3p1")
+}, {
+"duration": 1.0,
+"texture": ExtResource("5_h5xtt")
+}, {
+"duration": 1.0,
+"texture": ExtResource("6_u3rce")
+}, {
+"duration": 1.0,
+"texture": ExtResource("7_q5un1")
+}, {
+"duration": 1.0,
+"texture": ExtResource("8_w1evv")
+}, {
+"duration": 1.0,
+"texture": ExtResource("9_j3x1w")
+}],
+"loop": 1,
+"name": &"default",
+"speed": 4.0
+}]
 
 [sub_resource type="LabelSettings" id="LabelSettings_o4bwe"]
 font = ExtResource("1_q2k06")
@@ -86,37 +119,36 @@ expand_margin_bottom = 5.0
 [sub_resource type="StyleBoxTexture" id="StyleBoxTexture_rj7vk"]
 content_margin_top = 12.0
 content_margin_bottom = 6.0
-texture = ExtResource("5_0cbie")
+texture = ExtResource("16_u3rce")
 texture_margin_left = 55.0
 texture_margin_right = 55.0
-modulate_color = Color(0.227451, 0.117647, 0.0745098, 1)
 
 [sub_resource type="StyleBoxTexture" id="StyleBoxTexture_6ecpo"]
 content_margin_top = 12.0
 content_margin_bottom = 6.0
-texture = ExtResource("5_0cbie")
+texture = ExtResource("16_u3rce")
 texture_margin_left = 55.0
 texture_margin_right = 55.0
-modulate_color = Color(0.356865, 0.196452, 0.13564, 1)
 
 [sub_resource type="FontVariation" id="FontVariation_sxfcm"]
-base_font = ExtResource("1_q2k06")
+base_font = ExtResource("15_h5xtt")
 spacing_glyph = 8
 
 [sub_resource type="Theme" id="Theme_f8h3t"]
 default_font = SubResource("FontVariation_sxfcm")
 default_font_size = 60
-Button/colors/font_color = Color(0.215686, 0.109804, 0.0705882, 1)
-Button/colors/font_focus_color = Color(0.827451, 0.698039, 0.545098, 1)
-Button/colors/font_hover_color = Color(0.827451, 0.698039, 0.545098, 1)
-Button/colors/font_pressed_color = Color(0.32549, 0.180392, 0.121569, 1)
-Button/font_sizes/font_size = 50
+Button/colors/font_color = Color(0, 0.17022556, 0.1498158, 1)
+Button/colors/font_focus_color = Color(0, 0, 0, 1)
+Button/colors/font_hover_color = Color(0, 0, 0, 1)
+Button/colors/font_pressed_color = Color(0.0024673508, 0.24479583, 0.34760773, 1)
+Button/font_sizes/font_size = 42
 Button/styles/focus = SubResource("StyleBoxFlat_0qym2")
 SpecialButton/base_type = &"Button"
 SpecialButton/colors/font_color = Color(0.827451, 0.698039, 0.545098, 1)
-SpecialButton/colors/font_hover_color = Color(0.65098, 0.431373, 0.258824, 1)
+SpecialButton/colors/font_hover_color = Color(0.6509804, 0.43137255, 0.25882354, 1)
 SpecialButton/colors/font_pressed_color = Color(0.833673, 0.562135, 0.46058, 1)
 SpecialButton/font_sizes/font_size = 60
+SpecialButton/fonts/font = ExtResource("15_h5xtt")
 SpecialButton/styles/focus = SubResource("StyleBoxTexture_rj7vk")
 SpecialButton/styles/hover = SubResource("StyleBoxTexture_rj7vk")
 SpecialButton/styles/normal = SubResource("StyleBoxTexture_6ecpo")
@@ -461,6 +493,13 @@ grow_vertical = 2
 texture = ExtResource("2_n7nn6")
 stretch_mode = 5
 
+[node name="RunnerSprite" type="AnimatedSprite2D" parent="MainMenu/MainMenuBG" unique_id=630056356]
+position = Vector2(351, 759)
+scale = Vector2(0.64197534, 0.64197534)
+sprite_frames = SubResource("SpriteFrames_mb68y")
+autoplay = "default"
+frame_progress = 0.26565322
+
 [node name="Title_Part1" type="Label" parent="MainMenu" unique_id=717682487]
 visible = false
 offset_left = 146.0
@@ -613,7 +652,7 @@ bus = &"UI_SFX"
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 4
-text = "Start New"
+text = "Новая Игра"
 flat = true
 
 [node name="Continue" type="Button" parent="MainMenu/MenuButtonsParalax/MainMenuButtons" unique_id=564513552]
@@ -621,34 +660,34 @@ unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 4
 theme_type_variation = &"SpecialButton"
-text = "Continue"
+text = "Продолжить"
 
 [node name="Load" type="Button" parent="MainMenu/MenuButtonsParalax/MainMenuButtons" unique_id=1311606758]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 4
-text = "Load"
+text = "Загрузить"
 flat = true
 
 [node name="Options" type="Button" parent="MainMenu/MenuButtonsParalax/MainMenuButtons" unique_id=2108765586]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 4
-text = "Options"
+text = "Настройки"
 flat = true
 
 [node name="About" type="Button" parent="MainMenu/MenuButtonsParalax/MainMenuButtons" unique_id=571313314]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 4
-text = "About"
+text = "О нас"
 flat = true
 
 [node name="Help" type="Button" parent="MainMenu/MenuButtonsParalax/MainMenuButtons" unique_id=1266431954]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 4
-text = "Help"
+text = "Помощь"
 flat = true
 
 [node name="Quit" type="Button" parent="MainMenu/MenuButtonsParalax/MainMenuButtons" unique_id=1538627201]

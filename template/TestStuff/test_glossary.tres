@@ -14,9 +14,6 @@ entries = {
 "title": "The ring of Pygmi Catalpa"
 },
 "ring": "The ring",
-"Компания": {
-"name": "Компания"
-},
 "Энергия": {
 "color": Color(0.76, 1, 0, 1),
 "name": "Энергия",
