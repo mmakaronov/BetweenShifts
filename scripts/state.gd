@@ -99,7 +99,8 @@ func now_ms() -> int:
 
 func _ready() -> void:
 	new_game("normal")
-
+	if has_node("/root/Dialogic"):
+		Dialogic.signal_event.connect(_on_dialogic_signal_event)
 
 func new_game(diff: String) -> void:
 	difficulty = diff
@@ -182,6 +183,19 @@ func add_energy(d: int, why: String = "") -> void:
 	if why != "":
 		note("%s: силы %+d" % [why, d])
 
+func has_flag(flag_name: String) -> bool:
+	return bool(flags.get(flag_name, false))
+
+var trust_irina: int:
+	get: return trust("Ирина")
+var trust_hannah: int:
+	get: return trust("Ханна")
+var trust_julian: int:
+	get: return trust("Джулиан")
+var trust_vera: int:
+	get: return trust("Вера")
+var trust_mama: int:
+	get: return trust("Мама")
 
 func state_name() -> String:
 	if energy >= 60:
@@ -313,31 +327,60 @@ func next_day() -> void:
 func ext_cmd(cmd: String, arg: String, _eng = null) -> void:
 	var a := arg.strip_edges()
 	match cmd:
-		"энергия":
+		"энергия", "energy":
 			add_energy(int(a))
-		"деньги":
-			var sp := a.find(" ")
-			add_money(int(a if sp < 0 else a.substr(0, sp)), "" if sp < 0 else a.substr(sp + 1))
-		"доверие":
-			var parts := a.split(" ", false)
-			if parts.size() == 2:
+		"stat":
+			# stat:energy:-5, stat:money:150 Родители
+			var p := a.split(":", false, 2)
+			if p.size() >= 2:
+				match p[0]:
+					"energy":
+						add_energy(int(p[1]))
+					"money":
+						add_money(int(p[1]), p[2] if p.size() > 2 else "")
+					"time":
+						add_time(int(p[1]))
+		"деньги", "money":
+			var norm := a.replace(":", " ")
+			var sp := norm.find(" ")
+			add_money(int(norm if sp < 0 else norm.substr(0, sp)),
+				"" if sp < 0 else norm.substr(sp + 1))
+		"доверие", "trust":
+			var norm := a.replace(":", " ")
+			var parts := norm.split(" ", false)
+			if parts.size() >= 2:
 				add_trust(parts[0], int(parts[1]))
-		"навык":
+		"навык", "skill":
 			add_skill(a)
-		"минуты":
+		"минуты", "minutes", "time":
 			add_time(int(a))
-		"обещание":
+		"обещание", "promise":
 			var bar := a.find("|")
 			if bar > 0:
 				add_promise(a.substr(bar + 1).strip_edges(), a.substr(0, bar).strip_edges())
 			else:
 				add_promise(a)
-		"снять_обещание":
+		"снять_обещание", "unpromise":
 			remove_promise(a)
-		"событие":
+		"событие", "event":
 			event(a)
-		"фон":
+		"фон", "bg":
 			scene_bg = a
+		"флаг", "flag":
+			var norm := a.replace(":", " ")
+			var parts := norm.split(" ", false)
+			if parts.size() >= 1:
+				var fname := parts[0]
+				if parts.size() >= 2 and parts[1] in ["false", "0", "нет"]:
+					flags.erase(fname)
+				elif parts.size() >= 2 and parts[1] in ["true", "1", "да"]:
+					flags[fname] = true
+				elif parts.size() >= 2:
+					flags[fname] = parts[1]
+				else:
+					flags[fname] = true
+		"снять_флаг", "unflag":
+			flags.erase(a)
 		_:
 			pass
 
@@ -371,6 +414,9 @@ func ext_check(c: String, _eng = null) -> bool:
 		return time < _parse_hm(c.substr(6))
 	if c.begins_with("время>="):
 		return time >= _parse_hm(c.substr(7))
+	if c.begins_with("флаг:") or c.begins_with("flag:"):
+		var fname := c.substr(c.find(":") + 1)
+		return flags.has(fname) and flags[fname] != false
 	return false
 
 
@@ -455,6 +501,24 @@ func _take_shift(d: String) -> void:
 		var t := "Ханне: смена, %s, %s" % [DAY_NAMES[d].to_lower(), hm(shift_start(d))]
 		office.promises.append({"id": "shift_" + d, "text": t})
 
+func _on_dialogic_signal_event(arg: Variant) -> void:
+	if typeof(arg) != TYPE_STRING:
+		return
+	var s := String(arg).strip_edges()
+	if s.begins_with("goto:"):
+		var path := s.substr(5).strip_edges()
+		if Dialogic.has_method("end_timeline"):
+			Dialogic.end_timeline()
+		if Dialogic.has_method("clear"):
+			Dialogic.clear()
+		save_stage = "card"
+		checkpoint()
+		SaveManager.save_to_slot("autosave")
+		get_tree().change_scene_to_file(path)
+		return
+	var sep := s.find(":")
+	if sep > 0:
+		ext_cmd(s.substr(0, sep), s.substr(sep + 1))
 
 # ---------------------------------------------------------------- аренда и финал
 
@@ -528,8 +592,17 @@ func load_save_data(data: Dictionary) -> void:
 	## Потом восстанавливаем поля
 	for k in ["day_i", "time", "energy", "money", "debt", "bar_done", "ot_week", "promise_seq", "energy_sunday", "meals_today"]:
 		set(k, int(data.get(k, get(k))))
-	for k in ["flags", "skills", "shifts", "meal_with", "diary", "money_log", "lies", "plan"]:
+	for k in ["skills", "shifts", "meal_with", "diary", "money_log"]:
 		set(k, data.get(k, get(k)))
+	var f = data.get("flags", null)
+	if typeof(f) == TYPE_DICTIONARY:
+		flags = f
+	var p = data.get("plan", null)
+	if typeof(p) == TYPE_DICTIONARY:
+		plan = p
+	var l = data.get("lies", null)
+	if typeof(l) == TYPE_ARRAY:
+		lies = l
 	walked = data.get("walked", false)
 	ot_today = data.get("ot_today", false)
 	big_done = data.get("big_done", "")

@@ -3,9 +3,9 @@ extends RefCounted
 ## Нет файла — экран рисует прежнюю заглушку кодом. Файлы читаются прямо с диска, поэтому
 ## новая картинка видна сразу, без открытия редактора Godot.
 
-const ROOT := "res://art/"
+const ROOT := "res://assets/art/"
 ## Заглушки для художника: показываются только на экране «Проверить арт» (preview = true).
-const PLACEHOLDERS := "res://art/placeholders/"
+const PLACEHOLDERS := "res://assets/art/placeholders/"
 ## Имя говорящего в сценах → файл в art/characters/.
 const CHARS := {
 	"Ирина": "irina", "Джулиан": "julian", "Вера": "vera", "Ханна": "hanna", "Миса": "misa",

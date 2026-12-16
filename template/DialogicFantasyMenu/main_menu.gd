@@ -7,7 +7,7 @@ extends CanvasLayer
 ## These sounds get higher pitched, when buttons are hovered in quick succession
 var main_menu_button_pitch_tween: Tween
 
-@export var beginning_timeline := "test_entry"
+@export var beginning_timeline := "prologue_train"
 ## Reference to SaveManager autoload
 var SaveManager: Node
 
@@ -24,8 +24,6 @@ func _ready() -> void:
 	SaveManager = get_node("/root/SaveManager")
 	
 	open()
-
-	Dialogic.signal_event.connect(_on_dialogic_signal_event)
 
 
 func open() -> void:
@@ -55,20 +53,6 @@ func _leave_to_week(where: String) -> void:
 	_set_dialogic_layers_visible(false)
 	get_tree().change_scene_to_file("res://scenes/main.tscn")
 
-func _on_dialogic_signal_event(arg: Variant) -> void:
-	if arg == "NEW_WEEK":
-		# обычная игра: экран недели с выбором сложности, дальше понедельник
-		_leave_to_week("")
-	elif arg == "TEST_OFFICE":
-		_leave_to_week("office")
-	elif arg == "TEST_BAR":
-		_leave_to_week("bar")
-	elif arg == "GAME_END":
-		Dialogic.clear()
-		Dialogic.Save.set_latest_slot("")
-		open()
-
-
 #region BUTTON FUNCTIONALITY
 ################################################################################
 
@@ -79,7 +63,6 @@ func _on_start_pressed() -> void:
 	_show_dialogic_layers()
 	Dialogic.start(beginning_timeline)
 	hide()
-
 
 func _on_continue_pressed() -> void:
 	var slot := Dialogic.Save.get_latest_slot()

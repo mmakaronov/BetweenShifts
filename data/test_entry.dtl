@@ -1,16 +1,9 @@
 [background arg="#000000" fade="0.0"]
-[wait time="1.0"]
 
-label beginning
-Выберите, куда хотите попасть:
+Тестовый вход. Куда отправиться?
 
-- Новая неделя с понедельника
-	[signal arg="NEW_WEEK"]
-
-- Вторник · офис (тест)
+- Офис
 	[signal arg="TEST_OFFICE"]
 
-- Вторник · бар (тест)
+- Бар
 	[signal arg="TEST_BAR"]
-
-# End
