@@ -63,9 +63,9 @@ func _on_slot_button_selected(button_index: int) -> void:
 
 	if mode == Modes.SAVE:
 		if SaveManager.has_slot(slot_name):
-			WarningDialog.warn("Slot will be overwritten!",
+			WarningDialog.warn("Слот будет перезаписан.",
 				[
-					{"text":"Overwrite", "action":save_to_slot.bind(slot_name)}
+					{"text":"Перезаписать", "action":save_to_slot.bind(slot_name)}
 				])
 		else:
 			save_to_slot(slot_name)
@@ -76,9 +76,9 @@ func _on_slot_button_selected(button_index: int) -> void:
 			if find_parent("OverlayUI").has_just_saved:
 				load_slot(slot_name)
 			else:
-				WarningDialog.warn("Unsaved progress will be lost.",
+				WarningDialog.warn("Несохранённый прогресс пропадёт.",
 					[
-						{"text":"Load", "action":load_slot.bind(slot_name)}
+						{"text":"Загрузить", "action":load_slot.bind(slot_name)}
 					])
 
 
@@ -97,10 +97,10 @@ func load_slot(slot_name:String) -> void:
 
 func _on_slot_delete_request(button_index: int) -> void:
 	if WarningDialog:
-		WarningDialog.warn("Are you sure you want to delete this slot?",
+		WarningDialog.warn("Удалить этот слот?",
 			[
-				{"text":"Yes", "action":delete_slot.bind(get_slot_name(button_index))},
-				{"text":"No"}
+				{"text":"Да", "action":delete_slot.bind(get_slot_name(button_index))},
+				{"text":"Нет"}
 			], false)
 
 

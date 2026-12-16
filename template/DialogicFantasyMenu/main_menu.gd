@@ -56,13 +56,11 @@ func _leave_to_week(where: String) -> void:
 #region BUTTON FUNCTIONALITY
 ################################################################################
 
+## Новая игра идёт через пролог в нашей системе сцен (data/story/prologue.txt), как и вся неделя.
 func _on_start_pressed() -> void:
 	State.new_game("normal")
 	State.save_stage = ""
-	_set_dialogic_layers_visible(true)
-	_show_dialogic_layers()
-	Dialogic.start(beginning_timeline)
-	hide()
+	_leave_to_week("new")
 
 func _on_continue_pressed() -> void:
 	var slot := Dialogic.Save.get_latest_slot()

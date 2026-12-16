@@ -13,7 +13,8 @@ func _open() -> void:
 	$LoadMenu.load_page()
 
 
-## When a slot is loaded, hide the menus.
+## Слот загружен в State — переходим в неделю, main.gd продолжит с сохранённого этапа.
 func _on_load_menu_loaded() -> void:
 	%OverlayUI.close()
 	%MainMenu.hide()
+	get_tree().change_scene_to_file("res://scenes/main.tscn")

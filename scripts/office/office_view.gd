@@ -718,7 +718,7 @@ func _draw_people(c: Control) -> void:
 		var away := _away(g.status_of(who))
 		var desk_r := Rect2(r.position.x + (120 if who == "Ирина" else 6), 112, 216, 130)
 		var hx := desk_r.position.x + desk_r.size.x * 0.28
-		if not away and not Art.draw_character(c, who, hx, 232, 200):
+		if not away and not Art.draw_bust(c, who, hx, 86, 330, 0.36):
 			c.draw_colored_polygon(PackedVector2Array([Vector2(hx - 40, 214), Vector2(hx - 32, 150), Vector2(hx + 32, 150), Vector2(hx + 40, 214)]), col.lerp(Color.WHITE, 0.25))
 			c.draw_circle(Vector2(hx, 122), 28, col.lerp(Color.WHITE, 0.55))
 			c.draw_arc(Vector2(hx, 122), 28, 0, TAU, 40, col, 3.0, true)

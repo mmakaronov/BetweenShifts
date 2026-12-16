@@ -21,9 +21,9 @@ func _on_resume_pressed() -> void:
 ## Calls [method go_to_main_menu] or presents a warning, if there is unsaved progress.
 func _on_main_menu_pressed() -> void:
 	if not %OverlayUI.has_just_saved:
-		%WarningDialog.warn("Careful, unsaved progress will be lost!",
+		%WarningDialog.warn("Несохранённый прогресс пропадёт.",
 			[
-				{"text":"Main Menu", "action":go_to_main_menu}
+				{"text":"Главное меню", "action":go_to_main_menu}
 			])
 	else:
 		go_to_main_menu()
@@ -31,9 +31,9 @@ func _on_main_menu_pressed() -> void:
 
 ## Allows to quit, but asks the player if they are sure.
 func _on_quit_pressed() -> void:
-	%WarningDialog.warn("Are you sure you want to quit?",
+	%WarningDialog.warn("Выйти из игры?",
 		[
-			{"text":"Quit", "action":get_tree().quit}
+			{"text":"Выйти", "action":get_tree().quit}
 		])
 
 

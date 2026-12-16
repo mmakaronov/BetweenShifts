@@ -10,7 +10,7 @@ const PLACEHOLDERS := "res://assets/art/placeholders/"
 const CHARS := {
 	"Ирина": "irina", "Джулиан": "julian", "Вера": "vera", "Ханна": "hanna", "Миса": "misa",
 	"Лев": "lev", "Дима": "dima", "Нина": "nina", "Тамара": "tamara", "Аня": "anya", "Лёля": "lyolya",
-	"Эмиль": "emil", "Соня": "sonya", "Марк": "mark", "Галина Олеговна": "galina",
+	"Эмиль": "emil", "Соня": "sonya", "Марк": "mark", "Галина Олеговна": "galina", "Алекс": "alex",
 }
 
 static var preview := false
@@ -62,6 +62,17 @@ static func draw_character(c: Control, who: String, x: float, bottom: float, hei
 		return false
 	var w := height * t.get_width() / t.get_height()
 	c.draw_texture_rect(t, Rect2(x - w / 2.0, bottom - height, w, height), false, mod)
+	return true
+
+
+## Верх фигуры (голова и плечи), как будто человек сидит за столом: full_h — высота всей фигуры,
+## frac — какая доля сверху видна. Верх рисунка встаёт на top.
+static func draw_bust(c: Control, who: String, x: float, top: float, full_h: float, frac: float = 0.4) -> bool:
+	var t := character(who)
+	if t == null:
+		return false
+	var w := full_h * t.get_width() / t.get_height()
+	c.draw_texture_rect_region(t, Rect2(x - w / 2.0, top, w, full_h * frac), Rect2(0, 0, t.get_width(), t.get_height() * frac))
 	return true
 
 

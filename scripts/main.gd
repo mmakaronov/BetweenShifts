@@ -6,6 +6,7 @@ const StoryView = preload("res://scripts/story_view.gd")
 const OfficeView = preload("res://scripts/office/office_view.gd")
 const BarView = preload("res://scripts/bar/bar_view.gd")
 const Coach = preload("res://ui/coach.gd")
+const CityTransition = preload("res://ui/city_transition.gd")
 const Fonts = preload("res://ui/fonts.gd")
 
 const W := 1600.0
@@ -30,6 +31,8 @@ var office_start_energy := 0
 
 func _ready() -> void:
 	size = Vector2(W, H)
+	# персонажи в рост выходят за нижний край кадра — за кадром их не видно и на полосах по краям
+	clip_contents = true
 	_fit_to_viewport()
 	get_viewport().size_changed.connect(_fit_to_viewport)
 	# полосы по краям при другом соотношении сторон — чёрные, как в кино
@@ -39,7 +42,10 @@ func _ready() -> void:
 	if State.test_jump != "":
 		var where: String = State.test_jump
 		State.test_jump = ""
-		_jump_tuesday(where)
+		if where == "new":
+			_begin_week()
+		else:
+			_jump_tuesday(where)
 		return
 	if SaveManager.has_any_slot() and State.save_stage != "":
 		_resume_stage(State.save_stage)
@@ -62,6 +68,8 @@ func _unhandled_input(ev: InputEvent) -> void:
 	if ev.physical_keycode == KEY_F11:
 		var m := DisplayServer.window_get_mode()
 		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED if m == DisplayServer.WINDOW_MODE_FULLSCREEN else DisplayServer.WINDOW_MODE_FULLSCREEN)
+	elif ev.physical_keycode == KEY_ESCAPE and pause_layer != null:
+		_pause_close()
 	elif ev.physical_keycode == KEY_F5:
 		# пишется начало текущего этапа, поэтому F5 можно нажимать где угодно
 		if SaveManager.save_to_slot("slot_0") == OK:
@@ -91,6 +99,7 @@ func _clear() -> void:
 		remove_child(c)
 		c.queue_free()
 	view = null
+	pause_layer = null
 	var r := ColorRect.new()
 	r.color = C_BG
 	r.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -268,7 +277,14 @@ func _new_game(diff: String) -> void:
 	var coach_on: bool = State.coach_on
 	State.new_game(diff)
 	State.coach_on = coach_on
-	_start_day()
+	_begin_week()
+
+
+## Новая неделя: пролог (поезд и квартира накануне), потом понедельник.
+func _begin_week() -> void:
+	StoryView.clear_history()
+	steps = [{"t": "story", "file": "res://data/story/prologue.txt", "label": "start", "hud": false}, {"t": "start_day"}]
+	_next_step()
 
 
 ## Быстрый вход во вторник с титула — чтобы не проходить понедельник ради проверки офиса или бара.
@@ -478,11 +494,13 @@ func _next_step() -> void:
 		"card":
 			_day_card()
 		"story":
-			_story(s["file"], s.get("label", "start"))
+			_story(s["file"], s.get("label", "start"), s.get("hud", true))
+		"start_day":
+			_start_day()
 		"office":
-			_office()
+			_go("Офис", "%s · %s" % [State.day_name(), State.hm(State.time)], _office)
 		"bar":
-			_bar(s["day"])
+			_go("Бар", "%s · %s" % [State.day_name(), State.hm(State.time)], _bar.bind(s["day"]))
 		"close":
 			_close_offer()
 		"morning":
@@ -508,30 +526,113 @@ func _next_step() -> void:
 
 func _day_card() -> void:
 	_clear()
-	var v := _centered(760)
-	v.add_child(_lbl(State.day_name(), 48, C_ACCENT))
-	v.add_child(_lbl(State.DAY_DATES[State.day()], 24, C_MUTED))
 	var sub := {"mon": "Первый день на новом месте.", "tue": "Первый настоящий рабочий день.",
 		"wed": "Середина недели. Тихо — пока.", "thu": "Сводка для директора. И особый вечер в баре.",
 		"fri": "Аванс. И разговор с Ириной.", "sat": "Большая ночь в баре. В полночь — аренда.",
 		"sun": "Последний день недели. И первый — следующей."}
-	v.add_child(_lbl(sub[State.day()], 22, C_INK, true))
-	var b := _btn("Начать день", _next_step, true, "", true, 22)
-	b.custom_minimum_size = Vector2(260, 56)
-	v.add_child(b)
 	if autoplay.is_valid():
 		_next_step.call_deferred()
+		return
+	var tr := CityTransition.new()
+	tr.setup(State.day_name(), "%s\n%s" % [State.DAY_DATES[State.day()], sub[State.day()]], "Начать день")
+	view = tr
+	add_child(tr)
+	tr.finished.connect(_next_step)
+
+
+## Дорога между местами: город и машины на пару секунд, клик — пропустить.
+func _go(title: String, sub: String, then: Callable) -> void:
+	if autoplay.is_valid():
+		then.call()
+		return
+	_clear()
+	var tr := CityTransition.new()
+	tr.setup(title, sub, "", 2600)
+	view = tr
+	add_child(tr)
+	tr.finished.connect(then)
+
+
+# ---------------------------------------------------------------- меню паузы
+
+var pause_layer: Control
+var pause_from := 0
+
+
+func _pause_menu() -> void:
+	if pause_layer != null:
+		_pause_close()
+		return
+	if is_instance_valid(view):
+		view.set_process(false)
+		view.set_process_unhandled_input(false)
+	pause_from = Time.get_ticks_msec()
+	pause_layer = Control.new()
+	pause_layer.size = Vector2(W, H)
+	pause_layer.mouse_filter = Control.MOUSE_FILTER_STOP
+	add_child(pause_layer)
+	_pause_fill()
+
+
+func _pause_fill() -> void:
+	for c in pause_layer.get_children():
+		c.queue_free()
+	var dark := ColorRect.new()
+	dark.color = Color(0.02, 0.03, 0.07, 0.78)
+	dark.size = Vector2(W, H)
+	pause_layer.add_child(dark)
+	var p := _panel(520)
+	pause_layer.add_child(p)
+	var v := _vbox(12)
+	p.add_child(v)
+	v.add_child(_lbl("Пауза", 34, C_ACCENT))
+	v.add_child(_btn("Продолжить", _pause_close, true, "", true, 22))
+	var saved := _lbl("", 18, C_GOOD)
+	v.add_child(_btn("Сохранить", func():
+		var ok := SaveManager.save_to_slot("slot_0") == OK
+		saved.text = "Сохранено: игра продолжится с начала этой сцены." if ok else "Здесь сохранить нельзя — подожди следующей сцены.", true, "", false, 22))
+	v.add_child(saved)
+	var sp: Array = StoryView.SPEEDS[StoryView.speed_i]
+	v.add_child(_btn("Скорость текста: " + sp[1], func():
+		StoryView.speed_i = (StoryView.speed_i + 1) % StoryView.SPEEDS.size()
+		_pause_fill(), true, "", false, 22))
+	v.add_child(_btn("Подсказки: включены" if State.coach_on else "Подсказки: выключены", func():
+		State.coach_on = not State.coach_on
+		_pause_fill(), true, "", false, 22))
+	v.add_child(_btn("Во весь экран (F11)", func():
+		var m := DisplayServer.window_get_mode()
+		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED if m == DisplayServer.WINDOW_MODE_FULLSCREEN else DisplayServer.WINDOW_MODE_FULLSCREEN), true, "", false, 22))
+	v.add_child(_btn("В главное меню", _open_main_menu, true, "Несохранённый прогресс этой сцены пропадёт", false, 22))
+	var keys := _lbl("Пробел — дальше · колесо вверх — история · правая кнопка — скрыть окно · Ctrl — пропуск · A — авто", 16, C_MUTED, true)
+	keys.custom_minimum_size = Vector2(452, 0)
+	v.add_child(keys)
+	p.position = Vector2((W - 520) / 2.0, 170)
+
+
+func _pause_close() -> void:
+	if pause_layer == null:
+		return
+	State.paused_ms += Time.get_ticks_msec() - pause_from
+	pause_layer.queue_free()
+	pause_layer = null
+	if is_instance_valid(view):
+		view.set_process(true)
+		view.set_process_unhandled_input(true)
+		if view is StoryView:
+			view._build()
 
 
 # ---------------------------------------------------------------- сцены, офис, бар
 
-func _story(file: String, label: String) -> void:
+func _story(file: String, label: String, hud: bool = true) -> void:
 	_clear()
 	var sv := StoryView.new()
+	sv.show_hud = hud
 	view = sv
 	add_child(sv)
 	sv.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	sv.finished.connect(_next_step)
+	sv.menu_requested.connect(_pause_menu)
 	sv.play(file, label)
 	if autoplay.is_valid():
 		autoplay.call("story", sv)

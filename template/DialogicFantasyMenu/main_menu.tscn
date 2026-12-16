@@ -144,11 +144,12 @@ Button/colors/font_pressed_color = Color(0.0024673508, 0.24479583, 0.34760773, 1
 Button/font_sizes/font_size = 42
 Button/styles/focus = SubResource("StyleBoxFlat_0qym2")
 SpecialButton/base_type = &"Button"
-SpecialButton/colors/font_color = Color(0.827451, 0.698039, 0.545098, 1)
-SpecialButton/colors/font_hover_color = Color(0.6509804, 0.43137255, 0.25882354, 1)
-SpecialButton/colors/font_pressed_color = Color(0.833673, 0.562135, 0.46058, 1)
-SpecialButton/font_sizes/font_size = 60
-SpecialButton/fonts/font = ExtResource("15_h5xtt")
+SpecialButton/colors/font_color = Color(1, 1, 1, 1)
+SpecialButton/colors/font_focus_color = Color(1, 1, 1, 1)
+SpecialButton/colors/font_hover_color = Color(0.9, 0.97, 1, 1)
+SpecialButton/colors/font_pressed_color = Color(0.82, 0.92, 1, 1)
+SpecialButton/font_sizes/font_size = 40
+SpecialButton/fonts/font = SubResource("FontVariation_sxfcm")
 SpecialButton/styles/focus = SubResource("StyleBoxTexture_rj7vk")
 SpecialButton/styles/hover = SubResource("StyleBoxTexture_rj7vk")
 SpecialButton/styles/normal = SubResource("StyleBoxTexture_6ecpo")
@@ -694,7 +695,7 @@ flat = true
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 4
-text = "Quit"
+text = "Выход"
 flat = true
 
 [node name="GUILayer" type="CanvasLayer" parent="." unique_id=438685038]
@@ -802,7 +803,7 @@ offset_bottom = 31.0
 grow_horizontal = 2
 grow_vertical = 2
 theme_type_variation = &"ButtonLabel"
-text = "Pause"
+text = "Пауза"
 horizontal_alignment = 1
 vertical_alignment = 1
 
@@ -838,7 +839,7 @@ offset_bottom = 31.0
 grow_horizontal = 2
 grow_vertical = 2
 theme_type_variation = &"ButtonLabel"
-text = "Load"
+text = "Загрузить"
 horizontal_alignment = 1
 vertical_alignment = 1
 
@@ -873,7 +874,7 @@ offset_bottom = 31.0
 grow_horizontal = 2
 grow_vertical = 2
 theme_type_variation = &"ButtonLabel"
-text = "Save"
+text = "Сохранить"
 horizontal_alignment = 1
 vertical_alignment = 1
 
@@ -909,7 +910,7 @@ offset_bottom = 31.0
 grow_horizontal = 2
 grow_vertical = 2
 theme_type_variation = &"ButtonLabel"
-text = "History"
+text = "История"
 horizontal_alignment = 1
 vertical_alignment = 1
 
@@ -945,7 +946,7 @@ offset_bottom = 31.0
 grow_horizontal = 2
 grow_vertical = 2
 theme_type_variation = &"ButtonLabel"
-text = "Options"
+text = "Настройки"
 horizontal_alignment = 1
 vertical_alignment = 1
 
@@ -981,7 +982,7 @@ offset_bottom = 31.0
 grow_horizontal = 2
 grow_vertical = 2
 theme_type_variation = &"ButtonLabel"
-text = "Help"
+text = "Помощь"
 horizontal_alignment = 1
 vertical_alignment = 1
 
@@ -1016,7 +1017,7 @@ offset_bottom = 31.0
 grow_horizontal = 2
 grow_vertical = 2
 theme_type_variation = &"ButtonLabel"
-text = "About"
+text = "О нас"
 horizontal_alignment = 1
 vertical_alignment = 1
 
@@ -1053,7 +1054,7 @@ offset_bottom = 31.0
 grow_horizontal = 2
 grow_vertical = 2
 theme_type_variation = &"ButtonLabel"
-text = "About"
+text = "О нас"
 horizontal_alignment = 1
 vertical_alignment = 1
 
@@ -1099,18 +1100,18 @@ horizontal_alignment = 1
 
 [node name="Resume" type="Button" parent="GUILayer/OverlayUI/Tabs/PauseTab/VBox" unique_id=503602865]
 layout_mode = 2
-text = "Resume"
+text = "Продолжить"
 flat = true
 
 [node name="MainMenu" type="Button" parent="GUILayer/OverlayUI/Tabs/PauseTab/VBox" unique_id=1256495879]
 layout_mode = 2
-text = "Main Menu"
+text = "Главное меню"
 flat = true
 
 [node name="PauseQuit" type="Button" parent="GUILayer/OverlayUI/Tabs/PauseTab/VBox" unique_id=853233944]
 unique_name_in_owner = true
 layout_mode = 2
-text = "Quit"
+text = "Выход"
 flat = true
 
 [node name="LoadTab" type="Control" parent="GUILayer/OverlayUI/Tabs" unique_id=1152487084 node_paths=PackedStringArray("button")]
@@ -1134,7 +1135,7 @@ offset_top = 71.0
 offset_right = 109.0
 offset_bottom = 119.0
 theme_type_variation = &"ButtonLabel"
-text = "Load"
+text = "Загрузить"
 
 [node name="LoadMenu" parent="GUILayer/OverlayUI/Tabs/LoadTab" unique_id=881366841 node_paths=PackedStringArray("WarningDialog") instance=ExtResource("37_tlxuu")]
 layout_mode = 0
@@ -1166,7 +1167,7 @@ offset_top = 71.0
 offset_right = 109.0
 offset_bottom = 119.0
 theme_type_variation = &"ButtonLabel"
-text = "Save"
+text = "Сохранить"
 
 [node name="SaveMenu" parent="GUILayer/OverlayUI/Tabs/SaveTab" unique_id=775785420 node_paths=PackedStringArray("WarningDialog") instance=ExtResource("37_tlxuu")]
 layout_mode = 0
@@ -1197,7 +1198,7 @@ offset_top = 71.0
 offset_right = 109.0
 offset_bottom = 119.0
 theme_type_variation = &"ButtonLabel"
-text = "History"
+text = "История"
 
 [node name="Scroll" type="ScrollContainer" parent="GUILayer/OverlayUI/Tabs/HistoryTab" unique_id=239401189]
 layout_mode = 0
@@ -1254,7 +1255,7 @@ offset_top = 71.0
 offset_right = 109.0
 offset_bottom = 119.0
 theme_type_variation = &"ButtonLabel"
-text = "Options"
+text = "Настройки"
 
 [node name="VBox" type="VBoxContainer" parent="GUILayer/OverlayUI/Tabs/OptionsTab" unique_id=392882278]
 layout_mode = 0
@@ -1271,16 +1272,16 @@ layout_mode = 2
 layout_mode = 2
 size_flags_horizontal = 3
 theme_type_variation = &"SectionLabel"
-text = "Display"
+text = "Экран"
 
 [node name="Setting_Display" type="OptionButton" parent="GUILayer/OverlayUI/Tabs/OptionsTab/VBox/DisplayOption" unique_id=371813513]
 unique_name_in_owner = true
 layout_mode = 2
 selected = 0
 item_count = 2
-popup/item_0/text = "Windowed"
+popup/item_0/text = "В окне"
 popup/item_0/id = 0
-popup/item_1/text = "Full Screen"
+popup/item_1/text = "Во весь экран"
 popup/item_1/id = 1
 
 [node name="TextSpeedOption" type="VBoxContainer" parent="GUILayer/OverlayUI/Tabs/OptionsTab/VBox" unique_id=1892540258]
@@ -1290,7 +1291,7 @@ theme_override_constants/separation = -5
 [node name="SectionTitle" type="Label" parent="GUILayer/OverlayUI/Tabs/OptionsTab/VBox/TextSpeedOption" unique_id=1228529193]
 layout_mode = 2
 theme_type_variation = &"SectionLabel"
-text = "Text Speed"
+text = "Скорость текста"
 
 [node name="Setting_TextSpeed" type="HSlider" parent="GUILayer/OverlayUI/Tabs/OptionsTab/VBox/TextSpeedOption" unique_id=695930066]
 unique_name_in_owner = true
@@ -1310,7 +1311,7 @@ offset_top = -7.0
 offset_right = 70.0
 offset_bottom = 30.0
 grow_vertical = 0
-text = "Instant"
+text = "Сразу"
 label_settings = SubResource("LabelSettings_w0efh")
 
 [node name="Label2" type="Label" parent="GUILayer/OverlayUI/Tabs/OptionsTab/VBox/TextSpeedOption/Setting_TextSpeed" unique_id=981336611]
@@ -1325,7 +1326,7 @@ offset_right = -1.0
 offset_bottom = 17.0
 grow_horizontal = 2
 grow_vertical = 0
-text = "Slow"
+text = "Медленно"
 label_settings = SubResource("LabelSettings_w0efh")
 horizontal_alignment = 2
 
@@ -1341,7 +1342,7 @@ offset_right = -1.0
 offset_bottom = 17.0
 grow_horizontal = 2
 grow_vertical = 0
-text = "Default"
+text = "Обычно"
 label_settings = SubResource("LabelSettings_w0efh")
 horizontal_alignment = 1
 
@@ -1352,7 +1353,7 @@ theme_override_constants/separation = -7
 [node name="SectionTitle" type="Label" parent="GUILayer/OverlayUI/Tabs/OptionsTab/VBox/AutoSpeedOption" unique_id=1528253050]
 layout_mode = 2
 theme_type_variation = &"SectionLabel"
-text = "Auto-Forward Speed"
+text = "Скорость авто-режима"
 
 [node name="Setting_AutoSpeed" type="HSlider" parent="GUILayer/OverlayUI/Tabs/OptionsTab/VBox/AutoSpeedOption" unique_id=339253614]
 unique_name_in_owner = true
@@ -1372,7 +1373,7 @@ offset_top = -7.0
 offset_right = 70.0
 offset_bottom = 30.0
 grow_vertical = 0
-text = "Fast"
+text = "Быстро"
 label_settings = SubResource("LabelSettings_w0efh")
 
 [node name="Label2" type="Label" parent="GUILayer/OverlayUI/Tabs/OptionsTab/VBox/AutoSpeedOption/Setting_AutoSpeed" unique_id=78675561]
@@ -1387,7 +1388,7 @@ offset_right = -1.0
 offset_bottom = 17.0
 grow_horizontal = 2
 grow_vertical = 0
-text = "Slow"
+text = "Медленно"
 label_settings = SubResource("LabelSettings_w0efh")
 horizontal_alignment = 2
 
@@ -1403,7 +1404,7 @@ offset_right = -1.0
 offset_bottom = 17.0
 grow_horizontal = 2
 grow_vertical = 0
-text = "Default"
+text = "Обычно"
 label_settings = SubResource("LabelSettings_w0efh")
 horizontal_alignment = 1
 
@@ -1414,17 +1415,17 @@ layout_mode = 2
 layout_mode = 2
 size_flags_horizontal = 3
 theme_type_variation = &"SectionLabel"
-text = "Skipping"
+text = "Пропуск"
 
 [node name="Setting_SkipUnseen" type="CheckBox" parent="GUILayer/OverlayUI/Tabs/OptionsTab/VBox/SkipOption" unique_id=1384753535]
 unique_name_in_owner = true
 layout_mode = 2
-text = "Stop skipping on unread text"
+text = "Останавливать пропуск на новом тексте"
 
 [node name="Setting_SkipSeen" type="CheckBox" parent="GUILayer/OverlayUI/Tabs/OptionsTab/VBox/SkipOption" unique_id=741494326]
 unique_name_in_owner = true
 layout_mode = 2
-text = "Autostart skipping on seen text"
+text = "Пропускать прочитанное сразу"
 
 [node name="VBox2" type="VBoxContainer" parent="GUILayer/OverlayUI/Tabs/OptionsTab" unique_id=1841059874]
 layout_mode = 0
@@ -1441,7 +1442,7 @@ theme_override_constants/separation = -5
 [node name="SectionTitle" type="Label" parent="GUILayer/OverlayUI/Tabs/OptionsTab/VBox2/MusicVolume" unique_id=499518969]
 layout_mode = 2
 theme_type_variation = &"SectionLabel"
-text = "Music Volume"
+text = "Музыка"
 
 [node name="Setting_MusicVolume" type="HSlider" parent="GUILayer/OverlayUI/Tabs/OptionsTab/VBox2/MusicVolume" unique_id=1503792992]
 unique_name_in_owner = true
@@ -1461,7 +1462,7 @@ offset_top = -7.0
 offset_right = 70.0
 offset_bottom = 30.0
 grow_vertical = 0
-text = "Muted"
+text = "Тихо"
 label_settings = SubResource("LabelSettings_w0efh")
 
 [node name="Label2" type="Label" parent="GUILayer/OverlayUI/Tabs/OptionsTab/VBox2/MusicVolume/Setting_MusicVolume" unique_id=2040690724]
@@ -1476,7 +1477,7 @@ offset_right = -1.0
 offset_bottom = 17.0
 grow_horizontal = 2
 grow_vertical = 0
-text = "Loud"
+text = "Громко"
 label_settings = SubResource("LabelSettings_w0efh")
 horizontal_alignment = 2
 
@@ -1487,7 +1488,7 @@ theme_override_constants/separation = -7
 [node name="SectionTitle" type="Label" parent="GUILayer/OverlayUI/Tabs/OptionsTab/VBox2/SoundEffectsVolume" unique_id=732618479]
 layout_mode = 2
 theme_type_variation = &"SectionLabel"
-text = "Sound Effects Volume"
+text = "Звуки"
 
 [node name="Setting_SoundsVolume" type="HSlider" parent="GUILayer/OverlayUI/Tabs/OptionsTab/VBox2/SoundEffectsVolume" unique_id=1845906758]
 unique_name_in_owner = true
@@ -1507,7 +1508,7 @@ offset_top = -7.0
 offset_right = 70.0
 offset_bottom = 30.0
 grow_vertical = 0
-text = "Muted"
+text = "Тихо"
 label_settings = SubResource("LabelSettings_w0efh")
 
 [node name="Label2" type="Label" parent="GUILayer/OverlayUI/Tabs/OptionsTab/VBox2/SoundEffectsVolume/Setting_SoundsVolume" unique_id=1269118570]
@@ -1522,7 +1523,7 @@ offset_right = -1.0
 offset_bottom = 17.0
 grow_horizontal = 2
 grow_vertical = 0
-text = "Loud"
+text = "Громко"
 label_settings = SubResource("LabelSettings_w0efh")
 horizontal_alignment = 2
 
@@ -1533,7 +1534,7 @@ theme_override_constants/separation = -7
 [node name="SectionTitle" type="Label" parent="GUILayer/OverlayUI/Tabs/OptionsTab/VBox2/UI_SoundEffectsVolume" unique_id=1441988506]
 layout_mode = 2
 theme_type_variation = &"SectionLabel"
-text = "UI Sounds Volume"
+text = "Звуки меню"
 
 [node name="Setting_UIVolume" type="HSlider" parent="GUILayer/OverlayUI/Tabs/OptionsTab/VBox2/UI_SoundEffectsVolume" unique_id=1784839238]
 unique_name_in_owner = true
@@ -1553,7 +1554,7 @@ offset_top = -7.0
 offset_right = 70.0
 offset_bottom = 30.0
 grow_vertical = 0
-text = "Muted"
+text = "Тихо"
 label_settings = SubResource("LabelSettings_w0efh")
 
 [node name="Label2" type="Label" parent="GUILayer/OverlayUI/Tabs/OptionsTab/VBox2/UI_SoundEffectsVolume/Setting_UIVolume" unique_id=581636195]
@@ -1568,7 +1569,7 @@ offset_right = -1.0
 offset_bottom = 17.0
 grow_horizontal = 2
 grow_vertical = 0
-text = "Loud"
+text = "Громко"
 label_settings = SubResource("LabelSettings_w0efh")
 horizontal_alignment = 2
 
@@ -1591,7 +1592,7 @@ offset_top = 71.0
 offset_right = 109.0
 offset_bottom = 119.0
 theme_type_variation = &"ButtonLabel"
-text = "Help"
+text = "Помощь"
 
 [node name="VBoxContainer" type="VBoxContainer" parent="GUILayer/OverlayUI/Tabs/HelpTab" unique_id=769556313]
 layout_mode = 0
@@ -1602,60 +1603,60 @@ offset_bottom = 734.0
 
 [node name="Label" type="Label" parent="GUILayer/OverlayUI/Tabs/HelpTab/VBoxContainer" unique_id=1420752494]
 layout_mode = 2
-text = "Advancing Dialog"
+text = "Читать дальше"
 label_settings = SubResource("LabelSettings_lyejt")
 
 [node name="Label2" type="Label" parent="GUILayer/OverlayUI/Tabs/HelpTab/VBoxContainer" unique_id=889039759]
 layout_mode = 2
-text = "Enter / Space / X / Left Mouse Button "
+text = "Левая кнопка мыши / Пробел / Enter"
 label_settings = SubResource("LabelSettings_chcp5")
 autowrap_mode = 3
 
 [node name="Label3" type="Label" parent="GUILayer/OverlayUI/Tabs/HelpTab/VBoxContainer" unique_id=1036086371]
 layout_mode = 2
 text = "
-Selecting Choices"
+Выбор"
 label_settings = SubResource("LabelSettings_lyejt")
 
 [node name="Label4" type="Label" parent="GUILayer/OverlayUI/Tabs/HelpTab/VBoxContainer" unique_id=689143032]
 layout_mode = 2
-text = "Enter / Space / Left Mouse Button"
+text = "Клик по варианту или клавиши 1–5"
 label_settings = SubResource("LabelSettings_chcp5")
 autowrap_mode = 3
 
 [node name="Label5" type="Label" parent="GUILayer/OverlayUI/Tabs/HelpTab/VBoxContainer" unique_id=1270235335]
 layout_mode = 2
 text = "
-Navigating Choices"
+История и окно"
 label_settings = SubResource("LabelSettings_lyejt")
 
 [node name="Label6" type="Label" parent="GUILayer/OverlayUI/Tabs/HelpTab/VBoxContainer" unique_id=452855059]
 layout_mode = 2
-text = "Up Arrow / Down Arrow"
+text = "Колесо вверх или L — история, правая кнопка или H — скрыть окно"
 label_settings = SubResource("LabelSettings_chcp5")
 autowrap_mode = 3
 
 [node name="Label7" type="Label" parent="GUILayer/OverlayUI/Tabs/HelpTab/VBoxContainer" unique_id=305300514]
 layout_mode = 2
 text = "
-Pause Menu"
+Меню паузы"
 label_settings = SubResource("LabelSettings_lyejt")
 
 [node name="Label8" type="Label" parent="GUILayer/OverlayUI/Tabs/HelpTab/VBoxContainer" unique_id=61392470]
 layout_mode = 2
-text = "Escape / Tab"
+text = "Esc"
 label_settings = SubResource("LabelSettings_chcp5")
 autowrap_mode = 3
 
 [node name="Label9" type="Label" parent="GUILayer/OverlayUI/Tabs/HelpTab/VBoxContainer" unique_id=305882778]
 layout_mode = 2
 text = "
-Skip Dialog"
+Пропуск и авто"
 label_settings = SubResource("LabelSettings_lyejt")
 
 [node name="Label10" type="Label" parent="GUILayer/OverlayUI/Tabs/HelpTab/VBoxContainer" unique_id=1929959797]
 layout_mode = 2
-text = "Ctrl"
+text = "Ctrl — пропуск, A — авто, F5 — сохранить, F11 — во весь экран"
 label_settings = SubResource("LabelSettings_chcp5")
 autowrap_mode = 3
 
@@ -1679,7 +1680,7 @@ offset_top = 71.0
 offset_right = 109.0
 offset_bottom = 119.0
 theme_type_variation = &"ButtonLabel"
-text = "About"
+text = "О нас"
 
 [node name="RichTextLabel" type="RichTextLabel" parent="GUILayer/OverlayUI/Tabs/AboutTab" unique_id=1729782233]
 layout_mode = 0
@@ -1688,9 +1689,7 @@ offset_top = 123.0
 offset_right = 533.0
 offset_bottom = 714.0
 bbcode_enabled = true
-text = "This [url=\"https://github.com/Jowan-Spooner/Dialogic2FantasyTemplate]template[/url] was made by Jowan Spooner, based on a ren'py design by [url=\"https://skolaztika.itch.io/fantasy-renpy-gui-template\"]Skolaztika[/url]. No attribution is required.
-
-Replace this text with some info about your project!"
+text = "[b]Между сменами[/b] (Between Shifts) — студенческая игра про неделю Алекса: днём испытательный срок в отделе претензий, вечером стойка бара у дома.\n\nСделано на Godot 4.\n\nМеню основано на [url=\"https://github.com/Jowan-Spooner/Dialogic2FantasyTemplate\"]Dialogic 2 Fantasy Template[/url] (Jowan Spooner, по дизайну Skolaztika). Шрифты Nunito и Caveat — SIL Open Font License."
 
 [node name="RichTextLabel2" type="RichTextLabel" parent="GUILayer/OverlayUI/Tabs/AboutTab" unique_id=561634027]
 layout_mode = 0
@@ -1698,7 +1697,7 @@ offset_left = 587.0
 offset_top = 124.0
 offset_right = 1110.0
 offset_bottom = 715.0
-text = "Maybe you want to give some credits here, or put links to your socials. Go crazy!"
+text = ""
 
 [node name="WarningDialog" type="Control" parent="GUILayer" unique_id=1467952471]
 unique_name_in_owner = true
@@ -1746,7 +1745,7 @@ layout_mode = 2
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_vertical = 3
-text = "You have unsaved progress. Sure you want to load?"
+text = "Несохранённый прогресс пропадёт. Загрузить?"
 label_settings = SubResource("LabelSettings_wu0cv")
 autowrap_mode = 3
 
