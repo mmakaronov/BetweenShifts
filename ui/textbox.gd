@@ -22,6 +22,8 @@ const TAB2 := [Vector2(370, 12), Vector2(396, 12), Vector2(401, 24), Vector2(372
 
 var kind := "neutral"
 var show_tab := true
+## Цвет ярлыка под говорящего; прозрачный — цвет окна.
+var tab_color := Color(0, 0, 0, 0)
 static var _grain: ImageTexture
 
 
@@ -38,6 +40,10 @@ func _draw() -> void:
 	var edge := Color(pal[2])
 	var line := Color(pal[3])
 	var tab := Color(pal[4])
+	var tab2 := tab
+	if tab_color.a > 0.0:
+		tab = tab_color
+		tab2 = tab_color.darkened(0.18)
 	var shadow := Color(pal[5])
 	draw_set_transform(Vector2.ZERO, 0.0, size / DESIGN)
 	var outer := PackedVector2Array(OUTER)
@@ -54,14 +60,16 @@ func _draw() -> void:
 	draw_polyline(_closed(outer), frame.darkened(0.08), 2.0, true)
 	draw_polyline(_closed(inner), line, 3.6, true)
 	if show_tab:
-		for poly in [TAB, TAB2]:
+		for j in 2:
+			var poly: Array = [TAB, TAB2][j]
+			var tc: Color = [tab, tab2][j]
 			var sh := PackedVector2Array()
 			for p in poly:
 				sh.append(p + Vector2(4, 5))
 			draw_colored_polygon(sh, shadow)
 			var pp := PackedVector2Array(poly)
-			draw_colored_polygon(pp, tab)
-			draw_polyline(_closed(pp), tab.darkened(0.06), 1.5, true)
+			draw_colored_polygon(pp, tc)
+			draw_polyline(_closed(pp), tc.darkened(0.06), 1.5, true)
 	draw_set_transform(Vector2.ZERO)
 
 

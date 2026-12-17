@@ -14,6 +14,7 @@ const StoryEngine = preload("res://scripts/story_engine.gd")
 const Coach = preload("res://ui/coach.gd")
 const Art = preload("res://ui/art.gd")
 const W := 1600.0
+var choice_box: Control
 const H := 900.0
 const C_INK := Color("#1d2433")
 const C_MUTED := Color("#5b6478")
@@ -340,6 +341,7 @@ func _cast(place: String, cur: Dictionary) -> void:
 	if place != last_place:
 		last_place = place
 		stage_who = ""
+		Sfx.bed_for_place(place)
 	if not FACE_TO_FACE.has(place):
 		return
 	for i in range(beat_start, e.chat.size()):
@@ -486,6 +488,8 @@ func _box(place: String, cur: Dictionary, n: int) -> void:
 	var frame = TextBox.new()
 	frame.kind = kind
 	frame.show_tab = cur.get("t", "") == "say"
+	if frame.show_tab:
+		frame.tab_color = SPEAKERS.get(cur.get("who", ""), Color(0, 0, 0, 0))
 	frame.set_anchors_preset(Control.PRESET_FULL_RECT)
 	box.add_child(frame)
 	if cur.is_empty():
@@ -567,6 +571,7 @@ func _choices() -> void:
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 12)
 	v.alignment = BoxContainer.ALIGNMENT_END
+	choice_box = v
 	v.position = Vector2(230, 90)
 	v.size = Vector2(1140, BOX.position.y - 96)
 	add_child(v)
@@ -596,6 +601,7 @@ func _choices() -> void:
 		b.add_theme_color_override("font_pressed_color", Color("#14102a"))
 		b.add_theme_color_override("font_disabled_color", Color(C_INK, 0.45))
 		b.pressed.connect(_choose.bind(i))
+		b.set_meta("sfx", "choice")
 		v.add_child(b)
 
 
@@ -697,7 +703,7 @@ func _coach() -> void:
 		return
 	var c := Coach.new()
 	add_child(c)
-	c.setup(box, text, _coach_ok.bind(id), _coach_off, Color("#d9c6ff"), C_LIGHT, Color("#1b1428"))
+	c.setup(choice_box if id == "story_choose" and is_instance_valid(choice_box) else box, text, _coach_ok.bind(id), _coach_off, Color("#d9c6ff"), C_LIGHT, Color("#1b1428"))
 
 
 ## Подсказка показывается один раз и ждёт «Понятно»; текст под ней в это время стоит.

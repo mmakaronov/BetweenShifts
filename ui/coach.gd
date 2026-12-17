@@ -24,6 +24,7 @@ func setup(target, text: String, ok_cb: Callable, hide_cb: Callable, col: Color,
 		target_rect = target
 	ok_call = ok_cb
 	last_ms = Time.get_ticks_msec()
+	Sfx.play("hint")
 	# перехватывает все клики под собой: пока подсказка открыта, в игре ничего не нажать
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -107,7 +108,17 @@ func setup(target, text: String, ok_cb: Callable, hide_cb: Callable, col: Color,
 func _rect() -> Rect2:
 	if target_node != null and is_instance_valid(target_node):
 		# в координатах самой подсказки: экран игры масштабируется под окно, глобальные пиксели не годятся
-		var xf := get_global_transform().affine_inverse() * target_node.get_global_transform()
+		var inv := get_global_transform().affine_inverse()
+		# у контейнера обводим только то, что в нём видно (варианты выбора, а не пустое место над ними)
+		if target_node is BoxContainer and target_node.get_child_count() > 0:
+			var u := Rect2()
+			for ch in target_node.get_children():
+				if ch is Control and ch.visible:
+					var rr: Rect2 = (inv * ch.get_global_transform()) * Rect2(Vector2.ZERO, ch.size)
+					u = rr if u.size == Vector2.ZERO else u.merge(rr)
+			if u.size != Vector2.ZERO:
+				return u.grow(8)
+		var xf := inv * target_node.get_global_transform()
 		return (xf * Rect2(Vector2.ZERO, target_node.size)).grow(8)
 	if target_rect.size != Vector2.ZERO:
 		return target_rect.grow(8)

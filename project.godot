@@ -25,6 +25,7 @@ config/icon="uid://dodrnxlmm7lij"
 Dialogic="*uid://ds2q0uclmolvu"
 State="*res://scripts/state.gd"
 SaveManager="*res://scripts/save_manager.gd"
+Sfx="*res://scripts/sfx.gd"
 
 [dialogic]
 

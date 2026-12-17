@@ -366,6 +366,8 @@ func ext_cmd(cmd: String, arg: String, _eng = null) -> void:
 			event(a)
 		"фон", "bg":
 			scene_bg = a
+		"звук", "sound":
+			Sfx.play(a)
 		"флаг", "flag":
 			var norm := a.replace(":", " ")
 			var parts := norm.split(" ", false)

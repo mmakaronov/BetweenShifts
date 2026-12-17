@@ -44,6 +44,8 @@ func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	t0 = Time.get_ticks_msec()
+	Sfx.set_bed("street")
+	Sfx.play("whoosh")
 	city = Art.tex("city/city_night" if night else "city/city_day")
 	for i in RUN_FRAMES:
 		var f := Art.tex("animations/run/run_%d" % (i + 1))

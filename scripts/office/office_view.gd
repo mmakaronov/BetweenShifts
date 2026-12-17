@@ -530,6 +530,7 @@ func _skip_to_thursday() -> void:
 
 
 func _enter_work() -> void:
+	Sfx.set_bed("office")
 	screen = "work"
 	sel = ""
 	panes = []
@@ -1809,6 +1810,7 @@ func _act(kind: String, a = null) -> void:
 	match kind:
 		"folder":
 			if g.current != a:
+				Sfx.play("paper", 0.1)
 				g.open_folder(a)
 				sel = ""
 				panes = []
@@ -1853,6 +1855,7 @@ func _act(kind: String, a = null) -> void:
 				overlay = ""
 				g.link(g.current, first, a)
 		"stamp":
+			Sfx.play("stamp", 0.06)
 			sel = ""
 			g.stamp(g.current, a)
 		"headphones":

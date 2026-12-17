@@ -533,6 +533,7 @@ func _next() -> void:
 	if e.state in ["line", "left"]:
 		if e.state == "left":
 			_reset_drink()
+			Sfx.play("coins")
 		beat_start = e.chat.size()
 		adv_count += 1
 		e.advance()
@@ -572,8 +573,11 @@ func _build_shift() -> void:
 		return
 	_clear()
 	nodes = {}
+	Sfx.set_bed("bar")
 	if e.guest_index != last_gi:
 		last_gi = e.guest_index
+		if e.guest_here():
+			Sfx.play("колокольчик")
 		shown_upto = 0
 		beat_start = 0
 		menu_scroll = 0
@@ -1023,8 +1027,18 @@ func _dialogue_box(r: Rect2, small: bool) -> void:
 	var fs := F_SMALLBOX if small else F_TEXT
 	var n: int = e.chat.size()
 	var idx := []
+	var list: VBoxContainer = v
+	var sc: ScrollContainer = null
 	if small:
-		for i in range(max(0, n - 3), n):
+		# пока мешаешь напиток, разговор идёт дальше: окно листается колесом, новое внизу
+		sc = ScrollContainer.new()
+		sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+		sc.custom_minimum_size = Vector2(0, r.size.y - 150)
+		v.add_child(sc)
+		list = _vbox(12)
+		list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		sc.add_child(list)
+		for i in range(max(0, n - 40), n):
 			idx.append(i)
 	else:
 		for i in range(beat_start, n):
@@ -1035,16 +1049,23 @@ func _dialogue_box(r: Rect2, small: bool) -> void:
 			idx.pop_front()
 	var pending: bool = shown_upto < n
 	for i in idx:
-		v.add_child(_entry(e.chat[i], i, fs))
+		list.add_child(_entry(e.chat[i], i, fs))
 	if small:
 		v.add_child(_lbl("Мешай напиток — гость продолжает с каждым действием. Поданное не переделать.", F_PROP, C_MUTED, true))
 	else:
 		_box_footer(v, pending)
 	_place(region, r)
+	if sc != null:
+		_scroll_bottom(sc)
 	_art(box, "dialogue_box" if not small else "dialogue_box_small", "окно разговора: тёмное стекло, фиолетовая неоновая кромка; растёт вверх под варианты")
 
 
 func _box_input(ev: InputEvent) -> void:
+	# колесо вверх над большим окном — журнал разговора, как история в рассказе
+	if ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_WHEEL_UP and screen == "shift" and overlay == "":
+		accept_event()
+		_toggle_overlay("log")
+		return
 	if ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT:
 		if _typing() or e.state in ["line", "left"]:
 			accept_event()
@@ -1355,6 +1376,7 @@ func _step(key: String, dlt: int) -> void:
 	var nv: int = clamp(drink[key] + dlt, 0, top)
 	if nv == drink[key]:
 		return
+	Sfx.play("pour" if key == "alc" and dlt > 0 else "drop", 0.08)
 	drink[key] = nv
 	_finish_typing(false)
 	e.mix_tick()
@@ -1364,6 +1386,8 @@ func _step(key: String, dlt: int) -> void:
 func _toggle(key: String) -> void:
 	touched_extras = true
 	drink[key] = not drink[key]
+	if drink[key]:
+		Sfx.play("ice" if key == "ice" else "pour", 0.06)
 	_finish_typing(false)
 	e.mix_tick()
 	_build_shift()
@@ -1377,6 +1401,7 @@ func _empty() -> void:
 func _serve() -> void:
 	beat_start = e.chat.size()
 	served_count += 1
+	Sfx.play("serve")
 	e.serve(drink.duplicate())
 	_build_shift()
 

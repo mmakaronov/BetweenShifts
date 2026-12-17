@@ -220,6 +220,7 @@ var show_how := false
 
 func _title() -> void:
 	_clear()
+	Sfx.set_bed("calm")
 	var v := _centered(1120)
 	v.add_child(_lbl("Between Shifts", 46, C_ACCENT))
 	v.add_child(_lbl("Одна неделя Алекса. Он только переехал в большой город: днём испытательный срок в отделе претензий, вечером — стойка бара у дома. Сил, времени и денег всегда меньше, чем людей, которых не хочется подвести.", 23, C_INK, true))

@@ -13,6 +13,7 @@ var SaveManager: Node
 
 
 func _ready() -> void:
+	Sfx.set_bed("calm")
 	## Connect buttons to hovered, unhovered and pressed
 	for button: Node in %MainMenuButtons.get_children():
 		if not button is Button:
