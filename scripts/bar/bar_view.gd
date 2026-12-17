@@ -1019,7 +1019,7 @@ func _dialogue_box(r: Rect2, small: bool) -> void:
 	var box := PanelContainer.new()
 	box.add_theme_stylebox_override("panel", _sb(Color(0.07, 0.04, 0.11, 0.93), C_VIOLET, 2, 16, 24, Color(0.7, 0.42, 1, 0.25), 12))
 	box.mouse_filter = Control.MOUSE_FILTER_STOP
-	box.gui_input.connect(_box_input)
+	box.gui_input.connect(_box_input.bind(small))
 	region.add_child(box)
 	nodes["box"] = box
 	var v := _vbox(12)
@@ -1056,12 +1056,21 @@ func _dialogue_box(r: Rect2, small: bool) -> void:
 		_box_footer(v, pending)
 	_place(region, r)
 	if sc != null:
-		_scroll_bottom(sc)
+		# окно пересобирается на каждый клик по бутылке: сразу ставим прокрутку вниз, как только
+		# раскладка посчитана (до отрисовки кадра), иначе на миг видно начало разговора
+		var bar := sc.get_v_scroll_bar()
+		bar.changed.connect(func():
+			if is_instance_valid(sc):
+				sc.scroll_vertical = int(bar.max_value))
 	_art(box, "dialogue_box" if not small else "dialogue_box_small", "окно разговора: тёмное стекло, фиолетовая неоновая кромка; растёт вверх под варианты")
 
 
-func _box_input(ev: InputEvent) -> void:
-	# колесо вверх над большим окном — журнал разговора, как история в рассказе
+func _box_input(ev: InputEvent, small: bool) -> void:
+	# колесо вверх над большим окном — журнал разговора, как история в рассказе;
+	# маленькое окно у бутылок листается само и журнал не открывает
+	if ev is InputEventMouseButton and ev.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN] and small:
+		accept_event()
+		return
 	if ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_WHEEL_UP and screen == "shift" and overlay == "":
 		accept_event()
 		_toggle_overlay("log")
