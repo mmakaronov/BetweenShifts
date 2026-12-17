@@ -27,6 +27,10 @@ func setup(target, text: String, ok_cb: Callable, hide_cb: Callable, col: Color,
 	# перехватывает все клики под собой: пока подсказка открыта, в игре ничего не нажать
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	set_anchors_preset(Control.PRESET_FULL_RECT)
+	# родитель (экран бара или офиса) бывает нулевого размера: тогда подсказка не рисует затемнение
+	# и не ловит клики. Размер — весь холст игры.
+	position = Vector2.ZERO
+	size = canvas
 	card = PanelContainer.new()
 	card.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var s := StyleBoxFlat.new()
@@ -102,7 +106,9 @@ func setup(target, text: String, ok_cb: Callable, hide_cb: Callable, col: Color,
 
 func _rect() -> Rect2:
 	if target_node != null and is_instance_valid(target_node):
-		return target_node.get_global_rect().grow(8)
+		# в координатах самой подсказки: экран игры масштабируется под окно, глобальные пиксели не годятся
+		var xf := get_global_transform().affine_inverse() * target_node.get_global_transform()
+		return (xf * Rect2(Vector2.ZERO, target_node.size)).grow(8)
 	if target_rect.size != Vector2.ZERO:
 		return target_rect.grow(8)
 	return Rect2()

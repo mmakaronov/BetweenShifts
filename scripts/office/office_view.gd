@@ -710,19 +710,39 @@ func _draw_band(c: Control) -> void:
 	c.draw_rect(BOARD, Color("#9cc9d3"), false, 4.0)
 
 
-## Коллеги с артом: сначала человек (рисует движок), поверх — стол художницы; кабинет Ирины — стеклянная стена.
+## Стол художницы — одна картинка: спинка стула за столешницей. Доля высоты, где начинается столешница,
+## и центр стула по ширине — чтобы посадить человека между спинкой и столом.
+const DESK_TOP := {"irina": 0.415, "julian": 0.472, "vera": 0.465}
+const CHAIR_X := {"irina": 0.25, "julian": 0.235, "vera": 0.26}
+
+
+## Коллеги с артом: стол со стулом, на стуле человек, поверх него ещё раз столешница; кабинет Ирины — стеклянная стена.
 func _draw_people(c: Control) -> void:
 	for who in STATIONS:
 		var r: Rect2 = STATIONS[who]
 		var col: Color = PEOPLE[who]
 		var away := _away(g.status_of(who))
 		var desk_r := Rect2(r.position.x + (120 if who == "Ирина" else 6), 112, 216, 130)
-		var hx := desk_r.position.x + desk_r.size.x * 0.28
-		if not away and not Art.draw_bust(c, who, hx, 86, 330, 0.36):
-			c.draw_colored_polygon(PackedVector2Array([Vector2(hx - 40, 214), Vector2(hx - 32, 150), Vector2(hx + 32, 150), Vector2(hx + 40, 214)]), col.lerp(Color.WHITE, 0.25))
-			c.draw_circle(Vector2(hx, 122), 28, col.lerp(Color.WHITE, 0.55))
-			c.draw_arc(Vector2(hx, 122), 28, 0, TAU, 40, col, 3.0, true)
-		_draw_fit(c, _tex("colleague_" + PEOPLE_ART[who]), desk_r, true)
+		var desk := _tex("colleague_" + PEOPLE_ART[who])
+		if desk == null:
+			var hx0 := desk_r.position.x + desk_r.size.x * 0.28
+			if not away and not Art.draw_bust(c, who, hx0, 86, 330, 0.36):
+				c.draw_colored_polygon(PackedVector2Array([Vector2(hx0 - 40, 214), Vector2(hx0 - 32, 150), Vector2(hx0 + 32, 150), Vector2(hx0 + 40, 214)]), col.lerp(Color.WHITE, 0.25))
+				c.draw_circle(Vector2(hx0, 122), 28, col.lerp(Color.WHITE, 0.55))
+				c.draw_arc(Vector2(hx0, 122), 28, 0, TAU, 40, col, 3.0, true)
+		else:
+			var ts := desk.get_size()
+			var k: float = min(desk_r.size.x / ts.x, desk_r.size.y / ts.y)
+			var sz := ts * k
+			var pos := desk_r.position + Vector2((desk_r.size.x - sz.x) / 2.0, desk_r.size.y - sz.y)
+			var f: float = DESK_TOP[PEOPLE_ART[who]]
+			var top_y := pos.y + sz.y * f
+			c.draw_texture_rect(desk, Rect2(pos, sz), false)
+			if not away:
+				var hx: float = pos.x + sz.x * float(CHAIR_X[PEOPLE_ART[who]])
+				# сидит на стуле: голова над спинкой, ниже столешницы фигуру закрывает стол
+				Art.draw_bust(c, who, hx, 86, 330, (top_y + 12 - 86) / 330.0)
+				c.draw_texture_rect_region(desk, Rect2(pos.x, top_y, sz.x, sz.y * (1.0 - f)), Rect2(0, ts.y * f, ts.x, ts.y * (1.0 - f)))
 		if away:
 			_text(c, Vector2(desk_r.position.x, 108), "нет на месте", 14, C_MUTED, desk_r.size.x, HORIZONTAL_ALIGNMENT_CENTER)
 		if who == "Ирина" and _tex("irina_wall") != null:
@@ -1855,7 +1875,7 @@ func _art_overlay() -> void:
 		var ctrl: Control = reg[0]
 		if not is_instance_valid(ctrl) or not ctrl.is_visible_in_tree():
 			continue
-		var r := ctrl.get_global_rect()
+		var r := get_global_transform().affine_inverse() * ctrl.get_global_transform() * Rect2(Vector2.ZERO, ctrl.size)
 		var box := Panel.new()
 		box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		var s := StyleBoxFlat.new()
@@ -1863,7 +1883,7 @@ func _art_overlay() -> void:
 		s.border_color = C_ART
 		s.set_border_width_all(2)
 		box.add_theme_stylebox_override("panel", s)
-		box.position = r.position - global_position
+		box.position = r.position
 		box.size = r.size
 		layer.add_child(box)
 		var tag := Label.new()

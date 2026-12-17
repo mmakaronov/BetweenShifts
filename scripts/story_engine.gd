@@ -28,6 +28,8 @@ var chat: Array = []
 var guest := ""
 var guest_index := -1
 var guest_state := ""
+## Гость ушёл (@уходит), а следующий ещё не сел: табурет пустой, хотя id прежнего ещё нужен для итогов.
+var guest_gone := false
 var flags := {}
 var tells: Array = []
 var hidden_tells := 0
@@ -55,6 +57,12 @@ var summary: Array = []
 
 
 # ---------------------------------------------------------------- разбор сценария
+
+
+## За стойкой сейчас сидит гость.
+func guest_here() -> bool:
+	return guest != "" and not guest_gone
+
 
 func load_file(path: String) -> void:
 	var f := FileAccess.open(path, FileAccess.READ)
@@ -252,6 +260,7 @@ func start(e: int, start_label: String = "shift.start", carry: Dictionary = {}) 
 	visits = []
 	chat = []
 	guest = ""
+	guest_gone = false
 	guest_index = -1
 	label = start_label
 	pos = 0
@@ -470,6 +479,7 @@ func _run() -> void:
 			"guest":
 				guest = st["id"]
 				guest_index += 1
+				guest_gone = false
 				guest_state = ""
 				tells = []
 				hidden_tells = 0
@@ -481,6 +491,7 @@ func _run() -> void:
 				visits.append({"guest": guest, "name": guest_name(), "tips": int(tips.get(guest, 0)),
 					"drink": drink.duplicate(), "state": guest_state, "hidden_tells": hidden_tells})
 				state = "left"
+				guest_gone = true
 				return
 			"end":
 				state = "end"

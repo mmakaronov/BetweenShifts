@@ -8,6 +8,7 @@ extends Control
 signal finished
 signal menu_requested
 
+const TextBox = preload("res://ui/textbox.gd")
 const Fonts = preload("res://ui/fonts.gd")
 const StoryEngine = preload("res://scripts/story_engine.gd")
 const Coach = preload("res://ui/coach.gd")
@@ -475,27 +476,18 @@ func _hud(place: String) -> void:
 
 func _box(place: String, cur: Dictionary, n: int) -> void:
 	var kind: String = BOX_KIND.get(place, "neutral")
-	var frame := Art.tex("ui/textbox_" + kind)
 	box = Control.new()
 	box.position = BOX.position
 	box.size = BOX.size
 	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(box)
 	var k := BOX.size.x / 1280.0
-	if frame != null:
-		var tr := TextureRect.new()
-		tr.texture = frame
-		tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		tr.set_anchors_preset(Control.PRESET_FULL_RECT)
-		tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		box.add_child(tr)
-	else:
-		var pnl := Panel.new()
-		pnl.add_theme_stylebox_override("panel", _sb(Color(0.95, 0.95, 0.98, 0.94), Color("#7a86a8"), 3, 18, 0))
-		pnl.position = Vector2(0, 58 * k)
-		pnl.size = Vector2(BOX.size.x, BOX.size.y - 58 * k)
-		pnl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		box.add_child(pnl)
+	# окно по рисунку художницы, но нарисованное кодом — чёткое при любом размере окна игры
+	var frame = TextBox.new()
+	frame.kind = kind
+	frame.show_tab = cur.get("t", "") == "say"
+	frame.set_anchors_preset(Control.PRESET_FULL_RECT)
+	box.add_child(frame)
 	if cur.is_empty():
 		return
 	var t: String = cur["t"]

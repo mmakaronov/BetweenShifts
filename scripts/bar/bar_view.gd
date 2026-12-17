@@ -630,7 +630,7 @@ func _coach_steps() -> Array:
 	return [
 		["read", e.state in ["line", "left"] and not mixing, adv_count >= 3, "box", false,
 			"Это окно разговора. Прочитай фразу, а потом нажми левой кнопкой мыши в любом месте этого окна — появится следующая. Можно нажимать и пробел."],
-		["tells", not mixing and e.tells.size() > 0, false, "tells", true,
+		["tells", not mixing and e.guest_here() and e.tells.size() > 0, false, "tells", true,
 			"Алекс кое-что заметил в госте — это жёлтые бирки «Замечено». Наведи на бирку мышь и подожди секунду, чтобы прочитать подробнее. Замеченное иногда открывает новые варианты ответа."],
 		["choose", choosing, choose_count >= 1, "box", false,
 			"Теперь отвечаешь ты. Нажми на один из вариантов в окне. Правильного ответа нет: от выбора зависит только то, как пойдёт разговор."],
@@ -702,21 +702,24 @@ func _draw_scene(c: Control, mixing: bool) -> void:
 		_draw_hall(c)
 	c.draw_set_transform(Vector2.ZERO)
 	# гость
-	if not e.guest.is_empty() and e.state != "left":
+	if e.guest_here():
 		var g: Dictionary = Data.GUESTS[e.guest]
 		var col: Color = g["color"]
 		var hy := 150.0 if mixing else 262.0
 		var r := 60.0 if mixing else 76.0
 		var shw := 300.0 if mixing else 380.0
+		# силуэт сидит за стойкой: видно от пояса, остальное закрывает столешница
+		var sil_top := 84.0 if mixing else 168.0
+		var sil_h := 820.0 if mixing else 1050.0
 		if g.has("pair"):
 			var ca: Color = Data.SPEAKERS[g["pair"][0]]
 			var cb: Color = Data.SPEAKERS[g["pair"][1]]
 			var ph := 350.0 if mixing else 440.0
-			if not Art.draw_character(c, g["pair"][0], 675, ct + 4, ph):
+			if not Art.draw_character(c, g["pair"][0], 675, ct + 4, ph) and not Art.draw_silhouette(c, g["pair"][0], 690, sil_top + 14, sil_h * 0.94, ca):
 				_person(c, Vector2(700, hy + 10), r * 0.85, ct + 4, ca.darkened(0.66), ca, shw * 0.8)
-			if not Art.draw_character(c, g["pair"][1], 925, ct + 4, ph):
+			if not Art.draw_character(c, g["pair"][1], 925, ct + 4, ph) and not Art.draw_silhouette(c, g["pair"][1], 915, sil_top + 22, sil_h * 0.92, cb, true):
 				_person(c, Vector2(905, hy + 16), r * 0.82, ct + 4, cb.darkened(0.66), cb, shw * 0.78)
-		elif not Art.draw_character(c, g["name"], 800, ct + 4, 372.0 if mixing else 470.0):
+		elif not Art.draw_character(c, g["name"], 800, ct + 4, 372.0 if mixing else 470.0) and not Art.draw_silhouette(c, g["name"], 800, sil_top, sil_h, col):
 			_person(c, Vector2(800, hy), r, ct + 4, col.darkened(0.66), col, shw)
 	elif hall == null:
 		# пустой табурет
@@ -868,7 +871,7 @@ func _station_slots(mixing: bool) -> void:
 # ---------------------------------------------------------------- режим «разговор»
 
 func _talk_layer() -> void:
-	var has_guest: bool = not e.guest.is_empty() and e.state != "left"
+	var has_guest: bool = e.guest_here()
 	_region(Rect2(0, 0, W, COUNTER_TALK), "bg_hall", "зал бара из-за стойки: окно в город, лампы, дверь, афиша; поздний вечер теплее")
 	_region(Rect2(620, 22, 360, 74), "neon_sign", "неоновая вывеска (название — за командой); одна буква не горит — сюжет Нины")
 	_region(Rect2(340, 370, 290, 120), "patrons", "компания у окна (фоновые реплики «Зал»)")
@@ -1140,7 +1143,7 @@ func _box_footer(v: VBoxContainer, pending: bool) -> void:
 
 func _mix_layer() -> void:
 	_region(Rect2(0, 0, W, COUNTER_MIX), "bg_hall_low", "тот же зал, камера опущена: видны голова и плечи гостя")
-	if not e.guest.is_empty():
+	if e.guest_here():
 		_region(Rect2(640, 80, 320, COUNTER_MIX - 80), "guest_portrait_mix", "гость в режиме «стойка»: тот же арт, мельче")
 		_guest_plate(Rect2(500, 14, 600, 46))
 	_region(Rect2(0, COUNTER_MIX + 70, W, H - COUNTER_MIX - 70), "workspace", "рабочая зона за стойкой: рейка с бутылками, ведёрко со льдом, сифон, коврик")
@@ -1534,7 +1537,7 @@ func _art_overlay() -> void:
 		var ctrl: Control = reg[0]
 		if not is_instance_valid(ctrl) or not ctrl.is_visible_in_tree():
 			continue
-		var r := ctrl.get_global_rect()
+		var r := get_global_transform().affine_inverse() * ctrl.get_global_transform() * Rect2(Vector2.ZERO, ctrl.size)
 		var box := Panel.new()
 		box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		var s := StyleBoxFlat.new()
@@ -1542,7 +1545,7 @@ func _art_overlay() -> void:
 		s.border_color = C_ART
 		s.set_border_width_all(2)
 		box.add_theme_stylebox_override("panel", s)
-		box.position = r.position - global_position
+		box.position = r.position
 		box.size = r.size
 		layer.add_child(box)
 		var tag := Label.new()

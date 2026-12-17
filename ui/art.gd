@@ -67,6 +67,27 @@ static func draw_character(c: Control, who: String, x: float, bottom: float, hei
 	return true
 
 
+## Гости бара без своего рисунка — силуэт из архива художницы (белая маска), окрашенный в цвет гостя.
+const SILHOUETTE_MEN := ["Лев", "Дима", "Эмиль", "Марк"]
+
+
+## Силуэт гостя: верх рисунка встаёт на top, ниже стойка его закрывает. Тёмная заливка цвета гостя
+## и светлый контур того же цвета — разные гости отличаются цветом. flip — зеркально (второй в паре).
+static func draw_silhouette(c: Control, who: String, x: float, top: float, height: float, col: Color, flip: bool = false) -> bool:
+	var t := tex("characters/silhouette_" + ("m" if who in SILHOUETTE_MEN else "f"))
+	if t == null:
+		return false
+	var w := height * t.get_width() / t.get_height()
+	c.draw_set_transform(Vector2(x, top), 0.0, Vector2(-1 if flip else 1, 1))
+	var r := Rect2(-w / 2.0, 0, w, height)
+	var rim := col.lightened(0.15)
+	for i in 12:
+		c.draw_texture_rect(t, Rect2(r.position + Vector2.from_angle(TAU * i / 12.0) * 3.5, r.size), false, rim)
+	c.draw_texture_rect(t, r, false, col.darkened(0.62))
+	c.draw_set_transform(Vector2.ZERO)
+	return true
+
+
 ## Верх фигуры (голова и плечи), как будто человек сидит за столом: full_h — высота всей фигуры,
 ## frac — какая доля сверху видна. Верх рисунка встаёт на top.
 static func draw_bust(c: Control, who: String, x: float, top: float, full_h: float, frac: float = 0.4) -> bool:
