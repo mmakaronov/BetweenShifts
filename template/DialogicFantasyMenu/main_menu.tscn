@@ -18,6 +18,7 @@
 [ext_resource type="Script" uid="uid://c4nh4jq7wwekr" path="res://template/DialogicFantasyMenu/OverlayTabs/overlay_tab_button.gd" id="6_rv1r2"]
 [ext_resource type="Texture2D" uid="uid://cqvws1qnkbpc8" path="res://assets/art/animations/run/run_3.png" id="6_u3rce"]
 [ext_resource type="Texture2D" uid="uid://ct53bola5k4r4" path="res://template/Assets/BetweenShifts/main_menu_foreground_right.png" id="7_jxsm2"]
+[ext_resource type="Texture2D" uid="uid://cq6ou0teijn1v" path="res://template/Assets/BetweenShifts/main_menu_foreground_left.png" id="7_fgleft"]
 [ext_resource type="Texture2D" uid="uid://gnyjub2wpqu8" path="res://template/Assets/BookButtons/book_button_2_expanded.png" id="7_oi13f"]
 [ext_resource type="Texture2D" uid="uid://dgk4id6uvrk8s" path="res://template/Assets/ui_dot.png" id="7_plupt"]
 [ext_resource type="Texture2D" uid="uid://6dvaffjjxhtj" path="res://assets/art/animations/run/run_4.png" id="7_q5un1"]
@@ -101,9 +102,6 @@ font_color = Color(0.235294, 0.121569, 0.0784314, 1)
 font = ExtResource("1_q2k06")
 font_size = 170
 font_color = Color(0.235294, 0.121569, 0.0784314, 1)
-
-[sub_resource type="CompressedTexture2D" id="CompressedTexture2D_rvu6j"]
-load_path = "res://.godot/imported/main_menu_foreground_left.png-dcc00240c0af2c355150079bb011ab96.ctex"
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_0qym2"]
 bg_color = Color(0.235294, 0.121569, 0.0784314, 0.403922)
@@ -581,7 +579,7 @@ offset_right = -441.0
 offset_bottom = 31.112549
 grow_horizontal = 2
 grow_vertical = 2
-texture = SubResource("CompressedTexture2D_rvu6j")
+texture = ExtResource("7_fgleft")
 script = ExtResource("4_gqxse")
 paralax_strength = 2
 

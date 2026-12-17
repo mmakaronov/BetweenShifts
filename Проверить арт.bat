@@ -14,4 +14,12 @@ if not defined GODOT (
   pause
   exit /b 1
 )
+rem The .godot import cache is not in git: import before every launch,
+rem otherwise a fresh clone or a pull with new assets fails to start.
+if not exist "%HERE%.godot\imported" (
+  echo First launch: importing assets, this takes a minute or two...
+) else (
+  echo Checking assets...
+)
+start "" /wait "%GODOT%" --headless --path "%HERE%." --import
 start "" "%GODOT%" --path "%HERE%." res://tests/art_check.tscn
